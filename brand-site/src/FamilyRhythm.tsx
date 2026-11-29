@@ -1,140 +1,94 @@
 import { useEffect, useRef, useState } from "react";
-import PickupIllustration from "./PickupIllustration";
+import FeedingScene from "./FeedingScene";
+import MealsScene from "./MealsScene";
+import BudgetScene from "./BudgetScene";
 import "./family-rhythm.css";
 
-type Beat = {
-  phase: "pickup" | "record" | "match" | "suggest";
-  week: number;
-  records: number;
-  duration: number;
-};
+const scenes = [
+  { id: "feeding", title: "喂养与就诊", Component: FeedingScene },
+  { id: "meals", title: "过敏与餐食", Component: MealsScene },
+  { id: "budget", title: "餐食与预算", Component: BudgetScene },
+] as const;
 
-const days = ["07", "14", "21", "28"];
-const beats: Beat[] = [1, 2, 3].flatMap((week): Beat[] => [
-  { phase: "pickup", week, records: week - 1, duration: 1850 },
-  { phase: "record", week, records: week, duration: 1150 },
-]);
-beats.push(
-  { phase: "match", week: 3, records: 3, duration: 2900 },
-  { phase: "suggest", week: 4, records: 3, duration: 7100 },
-);
-const suggestion = beats.length - 1;
-const diary = ["爸爸到幼儿园接女儿。", "一周后，爸爸又准时到了。", "这个周三，还是爸爸来接。"];
-
-function Check({ className }: { className?: string }) {
-  return <svg className={className} viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m3.3 8.2 3.1 3.1 6.4-6.7" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" /></svg>;
-}
+const durations = [3100, 3200, 5300];
+const finalStep = durations.length - 1;
+const cycleLength = scenes.length * durations.length;
 
 export default function FamilyRhythm() {
-  const journal = useRef<HTMLElement>(null);
-  const [environment, setEnvironment] = useState({ visible: false, reduced: true });
-  const [index, setIndex] = useState<number | null>(null);
-  const [confirmed, setConfirmed] = useState(false);
-  const [keyboardFocus, setKeyboardFocus] = useState(false);
-  const [announcement, setAnnouncement] = useState("");
-  const clock = useRef({ key: "", left: 0 });
-  const beat = beats[environment.reduced || index === null || confirmed ? suggestion : index];
-  const phase = confirmed ? "confirmed" : beat.phase;
-  const matched = beat.phase === "match" || beat.phase === "suggest";
-  const canConfirm = beat.phase === "suggest";
-  const playing = environment.visible && !environment.reduced && !keyboardFocus && index !== null;
-  const day = days[beat.week - 1];
+  const surface = useRef<HTMLElement>(null);
+  const [active, setActive] = useState(finalStep);
+  const [visible, setVisible] = useState(false);
+  const [reduced, setReduced] = useState(true);
+  const [readingAction, setReadingAction] = useState(false);
+  const started = useRef(false);
+  const clock = useRef({ beat: -1, remaining: 0 });
+  const sceneIndex = Math.floor(active / durations.length);
+  const step = active % durations.length;
+  const { id, Component } = scenes[sceneIndex];
+  const running = visible && !reduced && !readingAction;
 
   useEffect(() => {
-    const node = journal.current;
+    const node = surface.current;
     if (!node) return;
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let onScreen = typeof IntersectionObserver === "undefined";
+    let inView = typeof IntersectionObserver === "undefined";
     const update = () => {
-      const reduced = preference.matches;
-      const visible = onScreen && !document.hidden;
-      setEnvironment(previous => previous.reduced === reduced && previous.visible === visible ? previous : { visible, reduced });
-      if (reduced) setIndex(null);
-      else if (visible) setIndex(current => current ?? 0);
+      const shown = inView && !document.hidden;
+      setVisible(shown);
+      setReduced(preference.matches);
+      if (preference.matches) {
+        setActive(value => Math.floor(value / durations.length) * durations.length + finalStep);
+      } else if (shown && !started.current) {
+        started.current = true;
+        setActive(0);
+      }
     };
-    const observer = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver(entries => {
-      onScreen = (entries[0]?.intersectionRatio ?? 0) >= .25;
+    const observer = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver(([entry]) => {
+      inView = entry.intersectionRatio >= .25;
       update();
     }, { threshold: .25 });
     observer?.observe(node);
-    document.addEventListener("visibilitychange", update);
     preference.addEventListener("change", update);
+    document.addEventListener("visibilitychange", update);
     update();
     return () => {
       observer?.disconnect();
-      document.removeEventListener("visibilitychange", update);
       preference.removeEventListener("change", update);
+      document.removeEventListener("visibilitychange", update);
     };
   }, []);
 
   useEffect(() => {
-    if (index === null) return;
-    const key = confirmed ? "confirmed" : String(index);
-    if (clock.current.key !== key) clock.current = { key, left: confirmed ? 8500 : beat.duration };
-    if (!playing) return;
-    const timer = clock.current;
-    const started = performance.now();
-    const timeout = window.setTimeout(() => {
-      if (confirmed) setConfirmed(false);
-      setAnnouncement("");
-      setIndex((index + 1) % beats.length);
-    }, timer.left);
+    if (clock.current.beat !== active) clock.current = { beat: active, remaining: durations[step] };
+    if (!running) return;
+    const current = clock.current;
+    const start = performance.now();
+    const timeout = window.setTimeout(() => setActive(value => (value + 1) % cycleLength), current.remaining);
     return () => {
       window.clearTimeout(timeout);
-      timer.left = Math.max(0, timer.left - (performance.now() - started));
+      current.remaining = Math.max(0, current.remaining - (performance.now() - start));
     };
-  }, [beat.duration, confirmed, index, playing]);
+  }, [active, running, step]);
 
-  function changePlan() {
-    setIndex(suggestion);
-    setConfirmed(!confirmed);
-    setAnnouncement(confirmed ? "已撤销，建议仍可确认。" : "已加入示例日程，4 月 28 日 17:30，爸爸接园。");
+  function chooseScene(index: number) {
+    started.current = true;
+    setReadingAction(false);
+    setActive(index * durations.length + (reduced ? finalStep : 0));
   }
 
   return (
-    <figure className="rhythm-journal" ref={journal} aria-label="四个周三的接园手记，家庭节奏演示"
-      data-week={beat.week} data-records={beat.records} data-phase={phase}
-      data-motion={environment.reduced || index === null ? "static" : playing ? "running" : "paused"}>
-      <div className="rhythm-landscape">
-        <header className="rhythm-scene-header">
-          <div className="rhythm-date" aria-label={`4 月 ${Number(day)} 日，周三`}>
-            <span aria-hidden="true">四月</span>
-            <b key={day} aria-hidden="true">{day}</b>
-          </div>
-          <div className="rhythm-scene-heading">
-            <small>周三 · 幼儿园</small>
-            <strong>{canConfirm ? "下周的接园安排" : "放学了，爸爸来接"}</strong>
-          </div>
-          <time className="rhythm-time" dateTime="17:30"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="7.1"/><path d="M10 5.6v4.6l3.2 1.9"/></svg>17:30</time>
-        </header>
-        <div className="rhythm-picture" aria-hidden="true"><PickupIllustration week={beat.week} matched={matched} planned={confirmed} /></div>
+    <figure className="care-stories" ref={surface} aria-label="一家人的喂养、餐食与预算示例"
+      data-scene={id} data-step={step} data-motion={reduced ? "static" : running ? "running" : "paused"}>
+      <div className="care-switcher" role="group" aria-label="选择生活场景">
+        {scenes.map((scene, i) => <button key={scene.id} type="button" aria-pressed={i === sceneIndex}
+          onClick={() => chooseScene(i)}>{scene.title}</button>)}
       </div>
-
-      <div className="rhythm-diary">
-        <div className="rhythm-ledger-heading"><strong>四月接园手记</strong><span>{matched ? "连续三个周三" : `已记录 ${beat.records} 次`}</span></div>
-        <ol className="rhythm-records" aria-label="三周的接园记录" data-matched={matched}>
-          {days.slice(0, 3).map((recordDay, slot) => (
-            <li key={recordDay} className="rhythm-record" data-filled={slot < beat.records} aria-hidden={slot >= beat.records}>
-              <div className="rhythm-record-ink">
-                <div className="rhythm-record-date"><time dateTime={`2027-04-${recordDay}`}>04<span>.</span>{recordDay}</time><Check /></div>
-                <strong>爸爸接园</strong><small>周三 · 17:30</small>
-              </div>
-            </li>
-          ))}
-        </ol>
-        <div className="rhythm-note" data-suggestion={canConfirm}>
-          <span className="rhythm-note-mark" aria-hidden="true">{canConfirm ? (confirmed ? <Check /> : <svg viewBox="0 0 24 24"><path d="M5.5 16.7 14.7 7.5l2.9 2.9-9.2 9.2-4 .9 1.1-3.8Zm10.8-10.8 1.2-1.2a1.45 1.45 0 0 1 2 0l.9.9a1.45 1.45 0 0 1 0 2l-1.2 1.2"/></svg>) : <svg viewBox="0 0 24 24"><path d="M4 5.3c3.2-.9 5.9-.3 8 1.2 2.1-1.5 4.8-2.1 8-1.2v13c-3.3-.8-5.9-.2-8 1.2-2.1-1.4-4.7-2-8-1.2v-13Zm8 1.3v12.7"/></svg>}</span>
-          <div className="rhythm-note-copy" key={confirmed ? "confirmed" : canConfirm ? "suggest" : matched ? "match" : beat.week}>
-            <small>{confirmed ? "已加入示例日程" : canConfirm ? "护护为下周预填" : matched ? "护护发现了规律" : "这一天"}</small>
-            <strong>{canConfirm ? "4 月 28 日 · 17:30 爸爸接园" : matched ? "每周三 17:30，爸爸接园。" : diary[beat.week - 1]}</strong>
-          </div>
-          {canConfirm && <button type="button" className="rhythm-action" onClick={changePlan}
-            onFocus={event => setKeyboardFocus(event.target.matches(":focus-visible"))} onBlur={() => setKeyboardFocus(false)}>
-            {confirmed ? "撤销安排" : "确认安排"}
-          </button>}
-        </div>
+      <div key={id} className="care-stage" onFocusCapture={event => setReadingAction(event.target.matches(":focus-visible"))}
+        onBlurCapture={event => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setReadingAction(false);
+        }}>
+        <Component step={step} />
       </div>
-      <span role="status" className="rhythm-sr">{announcement}</span>
     </figure>
   );
 }
