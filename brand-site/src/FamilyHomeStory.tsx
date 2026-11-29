@@ -119,7 +119,10 @@ function TaskMap() {
         const label = row.getBoundingClientRect();
         const tx = Math.round(label.left - bounds.left + Math.min(label.width / 2, 56));
         const ty = Math.round(label.top - bounds.top + label.height / 2);
-        const ticket = wire + ` C ${x} ${y + (ty-y)*.4}, ${tx} ${ty - 24}, ${tx} ${ty}`;
+        // Leave space for the dated slip at the outer edges of a narrow phone.
+        const start = Math.max(64, Math.min(sx, bounds.width - 64));
+        const ticket = `M ${start} ${sy} C ${start} ${sy + bend}, ${x} ${y - bend}, ${x} ${y}`
+          + ` C ${x} ${y + (ty-y)*.4}, ${tx} ${ty - 24}, ${tx} ${ty}`;
         return { wire, ticket };
       });
       setPaths(old => measured.every((p, index) => p.ticket === old[index]?.ticket) ? old : measured);
@@ -177,7 +180,7 @@ function TaskMap() {
           <li className="agenda-source" key={task.id} data-kind={task.id} data-active={beat.incoming === task.id}>
             <span className="agenda-app-icon"><SourceArtwork kind={task.id} /></span>
             <strong>{task.source}</strong>
-            <small>6/{task.day} · {task.sheet}</small>
+            <small><time dateTime={`06-${task.day}`}>6/{task.day}</time><span>{task.sheet}</span></small>
           </li>
         ))}
       </ul>
@@ -266,7 +269,7 @@ export default function FamilyHomeStory({ products, onSelectCategory }: StoryPro
   const groups = [...new Set(products.map(product => product.category))];
   return (
     <div className="manager-stories container">
-      <section className="manager-banner manager-overview" aria-labelledby="manager-overview-title">
+      <section className="manager-banner manager-overview" id="family-agenda" aria-labelledby="manager-overview-title">
         <div className="manager-copy">
           <h2 id="manager-overview-title">一张总表，<br />生活更有掌控感。</h2>
           <p>卡包里快到期的护照、记录里的复诊安排、日历里的接送，都按日期汇到这里。哪天办、谁来办，一张表就清楚。</p>
