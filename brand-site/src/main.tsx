@@ -4,6 +4,9 @@ import "./index.css";
 import "./product-media.css";
 import "./app-characters.css";
 import "./family-dates.css";
+import "./ink-shell.css";
+import "./ink-detail.css";
+import "./ink-story.css";
 
 const root = document.getElementById("brand-root")!;
 const view = <App page={root.dataset.page === "cards" ? "cards" : "home"} />;

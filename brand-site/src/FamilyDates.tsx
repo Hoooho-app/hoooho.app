@@ -43,11 +43,11 @@ function SameDate({ sample }: { sample: Sample }) {
   return <time className="family-dates-highlight" dateTime={sample.dateTime}>{sample.value}</time>;
 }
 
-function DatePair({ sample }: { sample: Sample }) {
+function DatePair({ sample, productName = sample.product }: { sample: Sample; productName?: string }) {
   return (
     <div className="family-dates-pair">
       <div className="family-dates-pair-card">
-        <p className="family-dates-caption">来源 · {sample.product}</p>
+        <p className="family-dates-caption">来源 · {productName}</p>
         <h3>{sample.source}</h3>
         <div className="family-dates-value">
           <span>{sample.sourceLabel}</span>
@@ -161,7 +161,7 @@ export function WalletDates() {
         <p>总览展示家人、事项和日期。护照原件、号码和照片留在卡包，有效期也在卡包里更正。</p>
       </div>
       <div className="family-dates-sheet family-dates-wallet-sheet">
-        <DatePair sample={samples[0]} />
+        <DatePair sample={samples[0]} productName="护护证件卡包" />
         <div className="family-dates-wallet-footer">
           <p className="family-dates-disclosure">示例资料，不会读取你的信息。</p>
           <div className="family-dates-links">

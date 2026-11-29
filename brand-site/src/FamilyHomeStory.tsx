@@ -215,7 +215,7 @@ function TaskMap() {
                           chooseView("list");
                           setChoices(previous => ({ ...previous, [task.id]: !checked }));
                         }} />
-                      <span className="agenda-tick" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="m4 10 4 4 8-9" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+                      <span className="agenda-tick" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3.8 10.1q2.2 2.7 4.4 4.1 3.3-4.8 8-9.1" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
                       <span className="agenda-row-copy"><b>{task.name}</b><small>6 月 {task.day} 日 · {task.source}</small></span>
                       <span className="agenda-owner">{task.owner}</span>
                     </label>
