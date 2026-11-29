@@ -1,6 +1,6 @@
-const recordDays = ["04.06", "04.07", "04.08"];
-const morning = "07:30";
-const evening = "19:30";
+import { healthRecord } from "./family-flow-data";
+
+const { morning, evening } = healthRecord;
 const visitDate = "4 月 12 日";
 const usualFeeding = `通常早 ${morning}、晚 ${evening} 喝奶。`;
 const todayFeeding = "未记录，待就诊时核对。";
@@ -14,30 +14,24 @@ const report = `<!doctype html>
 <dl><dt>平时喂养（既往记录归纳）</dt><dd>${usualFeeding}</dd><dt>归纳依据</dt><dd>${recordSource}，三天均记有早、晚两次喝奶。</dd><dt>就诊当日实际喂养</dt><dd>${todayFeeding}</dd></dl><footer>此为官网演示使用的虚构情况单。</footer></main></body></html>`;
 const reportUrl = "data:text/html;charset=utf-8," + encodeURIComponent(report);
 
-export default function FeedingScene({ result }: { result: boolean }) {
-  return (
-    <div className="ledger-face">
-      <div className="ledger-summary">
-        <h4>{result ? reportTitle : "女儿每天早晚喝奶"}</h4>
-        <p>{result ? "平时照旧，只补记变化。问诊时带上这张单。" : "连续三天，早晚两次都记在健康记录里。"}</p>
-        {result && <a className="ledger-download" href={reportUrl} download="小儿就诊情况单-喂养示例.html">导出示例情况单</a>}
-      </div>
-      <div className="ledger-evidence">
-        {result ? (
-          <dl className="ledger-fields">
-            <div><dt>平时喂养</dt><dd>{usualFeeding}</dd></div>
-            <div><dt>就诊当天</dt><dd>{todayFeeding}</dd></div>
-          </dl>
-        ) : (
-          <table className="ledger-table" aria-label="四月六日至八日早晚喝奶记录">
-            <thead><tr><th scope="col">日期</th>{recordDays.map(day => <th scope="col" key={day}>{day}</th>)}</tr></thead>
-            <tbody>
-              <tr><th scope="row">早</th>{recordDays.map(day => <td key={day}>{morning}</td>)}</tr>
-              <tr><th scope="row">晚</th>{recordDays.map(day => <td key={day}>{evening}</td>)}</tr>
-            </tbody>
-          </table>
-        )}
-      </div>
+export default function FeedingScene({ phase }: { phase: number }) {
+  const { person, allergen, feedingDates } = healthRecord;
+  return <div className="flow-sheet" data-view="source">
+    <div className="flow-detail">
+      <h4>{person}的喂养档案</h4>
+      <p className="flow-caption">4 月 6–8 日，连续 {feedingDates.length} 天的记录</p>
+      <ul className="flow-entries">
+        <li data-token="feeding"><span>早上喝奶</span><strong>{morning}</strong></li>
+        <li data-token="feeding"><span>晚上喝奶</span><strong>{evening}</strong></li>
+        <li data-token="allergy" data-highlight={phase === 1}><span>已记过敏原</span><strong>{allergen}</strong></li>
+      </ul>
+      <p className="flow-foot">照常喂，只补记变化。问诊可带上平时的规律。</p>
     </div>
-  );
+    <div className="flow-brief">
+      <p>早晚喝奶</p>
+      <strong data-token="feeding">{morning}<br />{evening}</strong>
+      <p data-token="allergy" data-highlight={phase === 1}>{allergen}过敏</p>
+    </div>
+    <a className="flow-download" href={reportUrl} download="小儿就诊情况单-喂养示例.html" aria-label="导出示例小儿就诊情况单"><span className="flow-detail-label">导出示例情况单</span><span className="flow-brief-label">情况单</span></a>
+  </div>;
 }

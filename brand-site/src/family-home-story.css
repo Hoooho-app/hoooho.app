@@ -506,10 +506,10 @@
 .manager-banner.manager-memory {
   --panel-secondary: #655d50;
   grid-template: "copy" auto "art" auto / minmax(0, 1fr);
-  gap: clamp(22px, 2.8vw, 36px);
-  padding: clamp(24px, 3.8vw, 52px);
+  gap: clamp(22px, 2.5vw, 32px);
+  padding: clamp(21px, 3.2vw, 46px);
   border-color: #ded5c6;
-  background: #f1eade;
+  background: linear-gradient(120deg, #f4eddf, #eeeade 70%, #f0ebdc);
   scroll-margin-top: clamp(40px, 5vw, 70px);
 }
 .manager-memory .manager-copy {
@@ -524,7 +524,7 @@
   .manager-memory .manager-copy { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 }
 @media (max-width: 540px) {
-  .manager-banner.manager-memory { padding: 24px 9px 10px; gap: 18px; }
+  .manager-banner.manager-memory { padding: 24px 6px 7px; gap: 18px; }
   .manager-memory .manager-copy { padding-inline: 6px; }
   .manager-memory .manager-copy h2 { font-size: clamp(27px, 6.8vw, 35px); }
 }

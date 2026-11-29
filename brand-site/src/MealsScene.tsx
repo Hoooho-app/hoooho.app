@@ -1,32 +1,33 @@
-const allergy = { person: "女儿", food: "花生" };
-const dishes = [
-  { name: "番茄鸡肉饭", ingredients: ["鸡肉", "番茄", "大米"], times: 9 },
-  { name: "花生拌面", ingredients: ["面条", "花生"], times: 8 },
-  { name: "番茄拌饭", ingredients: ["番茄", "大米"], times: 6 },
-  { name: "鸡肉粥", ingredients: ["鸡肉", "大米"], times: 6 },
-];
-const ranked = dishes.filter(dish => !dish.ingredients.includes(allergy.food)).sort((a, b) => b.times - a.times);
-const excluded = dishes.find(dish => dish.ingredients.includes(allergy.food))!;
-const weekdays = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
-const menu = [0, 1, 2, 0, 1, 2, 0].map((choice, i) => ({ name: ranked[choice].name, day: weekdays[i] }));
+import { excludedRecipe, healthRecord, menuLines, weekMenu } from "./family-flow-data";
 
-export default function MealsScene({ result }: { result: boolean }) {
-  return (
-    <div className="ledger-face">
-      <div className="ledger-summary">
-        <h4>{result ? "本周菜单避开花生" : `${allergy.person}对${allergy.food}过敏`}</h4>
-        <p>{result ? `按配料移出${excluded.name}，常吃的菜排在前面。` : "家人已在健康记录里写下过敏原，餐食安排直接沿用。"}</p>
-      </div>
-      <div className="ledger-evidence">
-        <table className="ledger-table" aria-label={result ? "按近三周食用次数排序的本周菜单" : "家里近三周常吃的菜"}>
-          <thead><tr><th scope="col">{result ? "本周菜单" : "家常菜"}</th><th scope="col">{result ? "安排日期" : "近三周"}</th></tr></thead>
-          <tbody>{ranked.map(dish => (
-            <tr key={dish.name}><th scope="row">{dish.name}</th>
-              <td>{result ? menu.filter(item => item.name === dish.name).map(item => item.day).join("、") : `${dish.times} 次`}</td>
-            </tr>
-          ))}</tbody>
-        </table>
-      </div>
+export default function MealsScene({ phase }: { phase: number }) {
+  const { allergen } = healthRecord;
+  const view = phase === 0 ? "source" : phase === 1 ? "filter" : "menu";
+  const scheduled = view === "menu";
+  const title = scheduled ? "全家一周的菜单" : view === "filter" ? "筛掉含花生的菜" : "家里常吃的菜";
+  return <div className="flow-sheet" data-view={view}>
+    <div className="flow-detail" key={view}>
+      <h4>{title}</h4>
+      <p className="flow-caption" data-token="allergy" data-highlight={view === "filter"}>
+        {view === "source" && "餐桌上近三周出现最多的三道菜"}
+        {view === "filter" && <>已移出 <s>{excludedRecipe.name}</s> · 配料含{allergen}</>}
+        {scheduled && <>沿用忌口 · 已移出{excludedRecipe.name}</>}
+      </p>
+      <ul className="flow-entries">
+        {menuLines.map(({ recipe, days }) =>
+          <li key={recipe.name} data-token="menu" data-highlight={phase === 2}>
+            <span>{recipe.name}</span><strong>{scheduled ? "周" + days.join("、") : recipe.timesServed + " 次"}</strong>
+          </li>
+        )}
+      </ul>
+      <p className="flow-foot">{scheduled
+        ? `共 ${weekMenu.length} 餐，常吃的优先。早晚奶点沿用 ${healthRecord.morning}、${healthRecord.evening}。`
+        : view === "filter" ? "按配料筛选，再按家里吃过的次数排序。" : "家里的菜谱和用餐记录都在这里。"}</p>
     </div>
-  );
+    <div className="flow-brief">
+      {view === "source" && <><p>常吃的菜</p><strong>{menuLines[0].recipe.name}</strong><p>三周 {menuLines[0].recipe.timesServed} 次</p></>}
+      {view === "filter" && <><p>按忌口筛选</p><strong data-token="allergy" data-highlight="true">移出</strong><p><s>{excludedRecipe.name}</s></p></>}
+      {scheduled && <><p>避开{allergen}</p><strong data-token="menu" data-highlight={phase === 2}>{weekMenu.length} 餐</strong><p>{menuLines[0].recipe.name}<br />等 {menuLines.length} 道菜</p></>}
+    </div>
+  </div>;
 }
