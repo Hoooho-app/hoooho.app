@@ -1,11 +1,16 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import MonthAgenda from "./MonthAgenda";
 import "./family-home-story.css";
 
 const tasks = [
   { id: "passport", source: "护护证件卡包", sheet: "护照换证", day: 26, name: "女儿护照换证", owner: "妈妈" },
   { id: "visit", source: "护护记录", sheet: "复诊预约", day: 12, name: "带女儿去复诊", owner: "爸爸" },
   { id: "school", source: "家庭日程", sheet: "幼儿园接送", day: 18, name: "去幼儿园接女儿", owner: "爸爸" },
+  { id: "play", source: "护护陪玩", sheet: "亲子手工", day: 20, name: "陪女儿做一艘纸船", owner: "爸爸" },
+  { id: "pet", source: "宠物交接", sheet: "寄养交接", day: 21, name: "送小猫去寄养", owner: "妈妈" },
+  { id: "gift", source: "人情账本", sheet: "寿宴随礼", day: 28, name: "准备外婆的寿礼", owner: "爸妈" },
 ] as const;
+const batches = [tasks.slice(0, 3), tasks.slice(3)];
 const byDate = [...tasks].sort((a, b) => a.day - b.day);
 type TaskId = typeof tasks[number]["id"];
 
@@ -15,6 +20,9 @@ function SourceArtwork({ kind }: { kind: TaskId }) {
     passport: ["#6f9475", "#355d52"],
     visit: ["#fffdf1", "#e6e2c9"],
     school: ["#ffcf9a", "#d77c66"],
+    play: ["#f5bc80", "#d1775f"],
+    pet: ["#f9e6ce", "#d4b48e"],
+    gift: ["#da8e82", "#a55668"],
   }[kind];
   return (
     <svg viewBox="0 0 64 64" width="60" height="60" aria-hidden="true" focusable="false">
@@ -61,42 +69,92 @@ function SourceArtwork({ kind }: { kind: TaskId }) {
         <circle cx="41" cy="39" r="7" fill="#799a83" />
         <path d="m37.7 39 2.2 2.3 4.3-4.9" fill="none" stroke="#fff9e7" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
       </g>}
+      {kind === "play" && <g strokeLinejoin="round">
+        <path d="m12 38 12-6 13 6v13l-12 6-13-6Z" fill="#608575" />
+        <path d="m12 38 12-6 13 6-12 7Z" fill="#bdd1a0" />
+        <path d="M25 45v12l12-6V38Z" fill="#456c60" />
+        <path d="m32 32 11-5 11 5v15l-11 6-11-6Z" fill="#e5c88c" />
+        <path d="m32 32 11-5 11 5-11 6Z" fill="#fae4ac" />
+        <path d="M43 38v15l11-6V32Z" fill="#ba985a" />
+        <g transform="rotate(-8 32 26)">
+          <path d="m19 32 13-19 14 19Z" fill={`url(#${id})`} />
+          <path d="m32 13 10-4 13 18-9 5Z" fill="#c9825b" />
+          <circle cx="32" cy="26" r="2.2" fill="#fff0c5" />
+        </g>
+      </g>}
+      {kind === "pet" && <g transform="rotate(7 32 33)">
+        <path d="M21 17c1-10 21-10 22 0" fill="none" stroke="#77785d" strokeWidth="3.5" />
+        <rect x="8" y="17" width="48" height="34" rx="8" fill="#7a7b5f" />
+        <rect x="8" y="15" width="48" height="33" rx="8" fill={`url(#${id})`} />
+        <rect x="14" y="19" width="36" height="25" rx="6" fill="#a8b29b" />
+        <path d="M24 29c0-6 1-10 3-9l4 3h4l4-3 1 8c5 9-3 13-9 12-7 0-12-5-7-11Z" fill="#fff3dc" />
+        <path d="M27 31h1m7 0h1m-5 3 1 1 1-1" fill="none" stroke="#67594f" strokeWidth="1.8" strokeLinecap="round" />
+      </g>}
+      {kind === "gift" && <g transform="rotate(-8 32 32)">
+        <rect x="12" y="16" width="40" height="35" rx="4" fill="#875862" />
+        <rect x="12" y="13" width="40" height="35" rx="4" fill={`url(#${id})`} />
+        <path d="m13 17 19 16 19-16M13 46l14-13m24 13L38 33" fill="none" stroke="#f0be9c" strokeWidth="1.4" />
+        <circle cx="32" cy="32" r="6" fill="#eac680" stroke="#c89b62" strokeWidth="1.3" />
+        <path d="m29 32 2 2 4-4" fill="none" stroke="#966848" strokeWidth="1.6" strokeLinecap="round" />
+      </g>}
     </svg>
   );
 }
 
+type View = "list" | "month";
 type Beat = {
-  phase: "rest" | "gather" | "arrive" | "plan" | "complete" | "next" | "turn";
+  phase: "rest" | "enter" | "arrive" | "plan" | "complete" | "next" | "month" | "exit";
   duration: number;
+  batch: number;
   received: number;
   incoming?: TaskId;
+  view?: View;
   firstDone?: boolean;
 };
-const still: Beat = { phase: "rest", duration: 0, received: 3 };
-const sequence: Beat[] = [
-  { phase: "gather", duration: 700, received: 0 },
-  { phase: "arrive", duration: 1250, received: 0, incoming: "passport" },
-  { phase: "arrive", duration: 400, received: 1 },
-  { phase: "arrive", duration: 1250, received: 1, incoming: "visit" },
-  { phase: "arrive", duration: 400, received: 2 },
-  { phase: "arrive", duration: 1250, received: 2, incoming: "school" },
-  { phase: "plan", duration: 1900, received: 3 },
-  { phase: "complete", duration: 1300, received: 3, firstDone: true },
-  { phase: "next", duration: 2600, received: 3, firstDone: true },
-  { phase: "turn", duration: 600, received: 3, firstDone: true },
-];
+const still: Beat = { phase: "rest", duration: 0, batch: 0, received: tasks.length };
+const sequence = batches.flatMap((batchTasks, batch): Beat[] => {
+  const previous = batch * 3;
+  const beats: Beat[] = [{ phase: "enter", duration: 1300, batch, received: previous }];
+  batchTasks.forEach((task, slot) => {
+    beats.push({ phase: "arrive", duration: 1250, batch, received: previous + slot, incoming: task.id });
+    beats.push({ phase: "arrive", duration: 220, batch, received: previous + slot + 1 });
+  });
+  const received = previous + batchTasks.length;
+  beats.push({ phase: "plan", duration: 1650, batch, received });
+  if (batch === batches.length - 1) {
+    beats.push(
+      { phase: "complete", duration: 950, batch, received, firstDone: true },
+      { phase: "next", duration: 1100, batch, received, firstDone: true },
+      { phase: "month", duration: 3900, view: "month", batch, received, firstDone: true },
+    );
+  }
+  beats.push({ phase: "exit", duration: 720, batch, received, view: batch ? "month" : "list", firstDone: batch > 0 });
+  return beats;
+});
 
 function TaskMap() {
   const diagram = useRef<HTMLElement>(null);
   const [paths, setPaths] = useState<{ wire: string; ticket: string }[]>([]);
   const [step, setStep] = useState<number | null>(null);
+  const [preferredView, setPreferredView] = useState<View | null>(null);
+  const [pickedDay, setPickedDay] = useState<number>();
   const [choices, setChoices] = useState<Partial<Record<TaskId, boolean>>>({});
   const beat = step === null ? still : sequence[step];
-  const received = tasks.slice(0, beat.received);
-  const isDone = (id: TaskId) => choices[id] ?? (id === "visit" && !!beat.firstDone);
-  const pending = received.filter(task => !isDone(task.id));
+  const view = preferredView ?? beat.view ?? "list";
+  const currentBatch = batches[beat.batch];
+  const received = preferredView ? tasks : tasks.slice(0, beat.received);
+  const doneIds = tasks.filter(task => choices[task.id] ?? (task.id === "visit" && !preferredView && !!beat.firstDone))
+    .map(task => task.id);
+  const pending = received.filter(task => !doneIds.includes(task.id));
   const next = byDate.find(task => pending.includes(task));
+  const dayOnCover = view === "month" ? pickedDay ?? next?.day ?? 1 : next?.day;
 
+  function chooseView(requested: View) {
+    if (!preferredView && beat.firstDone) {
+      setChoices(previous => ({ visit: true, ...previous }));
+    }
+    setPreferredView(requested);
+  }
   useEffect(() => {
     const board = diagram.current;
     if (!board) return;
@@ -114,7 +172,10 @@ function TaskMap() {
         const sy = Math.round(source.bottom - bounds.top);
         const bend = Math.max(0, y - sy) * .68;
         const wire = `M ${sx} ${sy} C ${sx} ${sy + bend}, ${x} ${y - bend}, ${x} ${y}`;
-        const row = board.querySelector(`.agenda-row[data-kind="${el.dataset.kind}"] .agenda-row-copy`);
+        const destination = view === "month"
+          ? `[data-agenda-day="${el.dataset.day}"]`
+          : `.agenda-row[data-kind="${el.dataset.kind}"] .agenda-row-copy`;
+        const row = board.querySelector(destination);
         if (!row) return { wire, ticket: wire };
         const label = row.getBoundingClientRect();
         const tx = Math.round(label.left - bounds.left + Math.min(label.width / 2, 56));
@@ -135,7 +196,7 @@ function TaskMap() {
     const observer = new ResizeObserver(measure);
     [board, planner, ...sources].forEach(el => observer.observe(el));
     return () => observer.disconnect();
-  }, []);
+  }, [beat.batch, view]);
 
   useEffect(() => {
     const board = diagram.current;
@@ -174,18 +235,21 @@ function TaskMap() {
 
   return (
     <figure className="agenda-scene" ref={diagram} data-phase={beat.phase} data-step={step ?? "still"}
-      aria-label="证件、复诊和接送按日期汇入家庭待办总表的动画示例">
-      <ul className="agenda-sources" aria-label="事项来源">
-        {tasks.map(task => (
-          <li className="agenda-source" key={task.id} data-kind={task.id} data-active={beat.incoming === task.id}>
-            <span className="agenda-app-icon"><SourceArtwork kind={task.id} /></span>
-            <strong>{task.source}</strong>
-            <small><time dateTime={`06-${task.day}`}>6/{task.day}</time><span>{task.sheet}</span></small>
+      data-batch={beat.batch} data-mode={preferredView ? "manual" : "auto"} data-view={view}
+      aria-label="两组 App 的家庭事项按日期汇入总表和月历的动画示例">
+      <ul className="agenda-sources" key={beat.batch} data-exiting={beat.phase === "exit"} aria-label="事项来源">
+        {currentBatch.map(task => (
+          <li className="agenda-source" key={task.id} data-kind={task.id} data-day={task.day} data-active={beat.incoming === task.id}>
+            <div className="agenda-source-face">
+              <span className="agenda-app-icon"><SourceArtwork kind={task.id} /></span>
+              <strong>{task.source}</strong>
+              <small><time dateTime={`2026-06-${task.day}`}>6/{task.day}</time><span>{task.sheet}</span></small>
+            </div>
           </li>
         ))}
       </ul>
       <svg className="agenda-wires" aria-hidden="true" focusable="false">
-        {tasks.map((task, i) => paths[i] && (
+        {currentBatch.map((task, i) => paths[i] && (
           <g key={task.id} data-kind={task.id} data-flying={beat.incoming === task.id}
             style={{ "--flight-path": `path("${paths[i].wire}")` } as CSSProperties}>
             <path className="agenda-wire" d={paths[i].wire} fill="none" />
@@ -194,7 +258,7 @@ function TaskMap() {
           </g>
         ))}
       </svg>
-      {tasks.map((task, i) => paths[i] && (
+      {currentBatch.map((task, i) => paths[i] && (
         <span className="agenda-ticket" key={task.id} data-kind={task.id} data-flying={beat.incoming === task.id}
           aria-hidden="true" style={{ "--ticket-path": `path("${paths[i].ticket}")` } as CSSProperties}>
           6/{task.day} · {task.sheet}
@@ -203,32 +267,52 @@ function TaskMap() {
       <div className="agenda-planner">
         <header className="agenda-planner-head">
           <span className="agenda-date-tab">
-            <small>六月</small><b key={next?.day ?? "none"}>{next?.day ?? (received.length ? "✓" : "—")}</b>
+            <small>六月</small><b key={dayOnCover ?? "none"}>{dayOnCover ?? (received.length ? "✓" : "—")}</b>
           </span>
-          <div className="agenda-planner-title"><small>家庭日程</small><strong>全家待办总表</strong></div>
-          <span className="agenda-count">{received.length ? `${pending.length} 件待办` : "汇入中"}</span>
+          <div className="agenda-planner-title">
+            <strong>{view === "month" ? "全家月历" : "全家待办总表"}</strong>
+            <small className="agenda-count">{received.length ? `${pending.length} 件待办` : "汇入中"}</small>
+          </div>
+          <div className="agenda-view-toggle" role="group" aria-label="切换家庭事项视图">
+            <button type="button" aria-pressed={view === "list"} onClick={() => chooseView("list")}>总表</button>
+            <button type="button" aria-pressed={view === "month"} onClick={() => chooseView("month")}>月历</button>
+          </div>
         </header>
-        <ol className="agenda-rows" aria-label="按日期排列的全家待办">
-          {byDate.map(task => {
-            const checked = isDone(task.id);
-            return (
-              <li key={task.id} className="agenda-row" data-kind={task.id} data-arrived={received.includes(task)}
-                data-current={next?.id === task.id} data-done={checked}>
-                <label>
-                  <input type="checkbox" checked={checked} aria-label={`6 月 ${task.day} 日 · ${task.owner} ${task.name}`}
-                    onChange={() => setChoices(previous => ({ ...previous, [task.id]: !checked }))} />
-                  <span className="agenda-tick" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="m4 10 4 4 8-9" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
-                  <span className="agenda-row-copy"><b>{task.name}</b><small>6 月 {task.day} 日 · {task.source}</small></span>
-                  <span className="agenda-owner">{task.owner}</span>
-                </label>
-              </li>
-            );
-          })}
-        </ol>
+        <div className="agenda-planner-body">
+          {view === "month" ? (
+            <MonthAgenda tasks={received} doneIds={doneIds} selectedDay={dayOnCover ?? 1} interactive={preferredView === "month"}
+              onSelectDay={day => {
+                setPickedDay(day);
+                chooseView("month");
+              }} />
+          ) : (
+            <ol className="agenda-rows" aria-label="按日期排列的全家待办">
+              {byDate.map(task => {
+                const checked = doneIds.includes(task.id);
+                const arrived = received.some(item => item.id === task.id);
+                return (
+                  <li key={task.id} className="agenda-row" data-kind={task.id} data-arrived={arrived}
+                    data-current={next?.id === task.id} data-done={checked} aria-hidden={!arrived || undefined}>
+                    <label>
+                      <input type="checkbox" checked={checked} disabled={!arrived} aria-label={`6 月 ${task.day} 日 · ${task.owner} ${task.name}`}
+                        onChange={() => {
+                          chooseView("list");
+                          setChoices(previous => ({ ...previous, [task.id]: !checked }));
+                        }} />
+                      <span className="agenda-tick" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="m4 10 4 4 8-9" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+                      <span className="agenda-row-copy"><b>{task.name}</b><small>6 月 {task.day} 日 · {task.source}</small></span>
+                      <span className="agenda-owner">{task.owner}</span>
+                    </label>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </div>
         <footer className="agenda-next">
           <span className="agenda-next-dot" aria-hidden="true" />
-          <small>{!pending.length && received.length === 3 ? "已办完" : "下一件"}</small>
-          <strong key={next?.id ?? "none"}>{next?.name ?? (received.length === 3 ? "六月的事，都办好了。" : "正在汇总…")}</strong>
+          <small>{!pending.length && received.length === tasks.length ? "已办完" : "下一件"}</small>
+          <strong key={next?.id ?? "none"}>{next?.name ?? (received.length === tasks.length ? "六月的事，都办好了。" : "正在汇总…")}</strong>
         </footer>
       </div>
     </figure>
