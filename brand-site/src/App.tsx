@@ -322,6 +322,64 @@ function Header({ detail = false }: { detail?: boolean }) {
   );
 }
 
+function Hero() {
+  return (
+    <section className="hero container" aria-labelledby="hero-title">
+      <div className="hero-copy">
+        <div className="eyebrow">
+          <span className="tiny-sun" /> SMALL APPS. BIG CARE.
+        </div>
+        <h1 id="hero-title">
+          把小事做好，
+          <br />
+          <span>把生活过好。</span>
+        </h1>
+        <p className="hero-description">
+          <strong>护护家庭管家</strong>，把一家人散落在各处的事收在一起。
+          <br className="desktop-break" />
+          让琐碎有处安放，让陪伴多一点。
+        </p>
+        <a className="button button-primary" href="/#apps">
+          找到你的那一款
+          <Icon name="arrow" size={17} />
+        </a>
+      </div>
+      <div className="hero-visual">
+        <div className="hero-photo">
+          <img
+            src="/family-site/make-media/everyday-care.webp"
+            alt="陶土色的小屋、相依的家人木偶和绿植，组成温暖的家庭日常静物"
+            fetchPriority="high"
+          />
+        </div>
+        <div className="round-seal">
+          <svg viewBox="0 0 100 100" width="100" height="100" aria-hidden="true">
+            <defs>
+              <path id="seal-circle" d="M50,50m-35,0a35,35 0 1,1 70,0a35,35 0 1,1-70,0" />
+            </defs>
+            <text>
+              <textPath href="#seal-circle" textLength="215" lengthAdjust="spacing">
+                A LITTLE CARE · EVERY DAY ·{" "}
+              </textPath>
+            </text>
+          </svg>
+          <BrandMark />
+        </div>
+        <div className="photo-caption">
+          <span className="caption-icon">
+            <Icon name="heart" size={22} />
+          </span>
+          <div>
+            <strong>在一起，就是好日常。</strong>
+            <span>Made for you. Made for family.</span>
+          </div>
+        </div>
+        <span className="photo-index">01 — THE EVERYDAY COLLECTION</span>
+      </div>
+    </section>
+  );
+}
+
 const values = [
   { icon: "people" as const, title: "从一个人，到一家人", text: "把每一位家人，都放在心上" },
   { icon: "leaf" as const, title: "简单一点，刚刚好", text: "没有复杂操作，只有贴心日常" },
@@ -346,8 +404,7 @@ function Values() {
   );
 }
 
-function AppCollection() {
-  const [filter, setFilter] = useState(allProducts);
+function AppCollection({ filter, setFilter }: { filter: string; setFilter: (category: string) => void }) {
   const visible = filter === allProducts ? products : products.filter((product) => product.category === filter);
   return (
     <section className="apps-section container" id="apps" aria-labelledby="apps-title">
@@ -862,6 +919,21 @@ function ProductPage() {
   );
 }
 
+function BrandHome() {
+  const [category, setCategory] = useState(allProducts);
+  return (
+    <main>
+      <Hero />
+      <FamilyHomeStory products={products} onSelectCategory={value => setCategory(value ?? allProducts)} />
+      <AppCollection filter={category} setFilter={setCategory} />
+      <Values />
+      <FamilyDates />
+      <About />
+      <FAQ />
+    </main>
+  );
+}
+
 export default function App({ page }: { page: "home" | "cards" }) {
   useEffect(() => {
     // Older shared demo URLs used a hash-based product route.
@@ -880,18 +952,7 @@ export default function App({ page }: { page: "home" | "cards" }) {
       </a>
       <Header detail={page === "cards"} />
       <div id="main-content">
-        {page === "cards" ? (
-          <ProductPage />
-        ) : (
-          <main>
-            <FamilyHomeStory />
-            <Values />
-            <AppCollection />
-            <FamilyDates />
-            <About />
-            <FAQ />
-          </main>
-        )}
+        {page === "cards" ? <ProductPage /> : <BrandHome />}
       </div>
       <Footer cards={page === "cards"} />
     </>
