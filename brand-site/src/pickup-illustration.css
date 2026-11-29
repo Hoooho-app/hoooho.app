@@ -1,0 +1,61 @@
+.pickup-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: hidden;
+  isolation: isolate;
+}
+.pickup-art__sky-top { stop-color: #ead9bf; transition: stop-color .8s ease; }
+.pickup-art[data-week="2"] .pickup-art__sky-top { stop-color: #ead0bd; }
+.pickup-art[data-week="3"] .pickup-art__sky-top { stop-color: #e6c9b4; }
+.pickup-art[data-week="4"] .pickup-art__sky-top { stop-color: #f0dcc9; }
+.pickup-art__sun, .pickup-art__cloud { transition: transform 1.2s ease-in-out; }
+.pickup-art[data-week="2"] .pickup-art__sun { transform: translate(6px, 3px); }
+.pickup-art[data-week="3"] .pickup-art__sun { transform: translate(12px, 5px); }
+.pickup-art[data-week="4"] .pickup-art__sun { transform: translate(17px, 7px); }
+.pickup-art[data-week="2"] .pickup-art__cloud { transform: translate(5px, 0); }
+.pickup-art[data-week="3"] .pickup-art__cloud { transform: translate(11px, 1px); }
+.pickup-art[data-week="4"] .pickup-art__cloud { transform: translate(16px, 1px); }
+
+.pickup-art__walk { animation: pickup-leave-gate 2s cubic-bezier(.42,0,.33,1) both; }
+.pickup-art__child { animation: pickup-come-to-dad 2s cubic-bezier(.33,.04,.37,1) both; }
+.pickup-art__father { animation: pickup-meet-daughter 2s ease-out both; }
+.pickup-art__child-step { animation: pickup-footsteps .26s ease-in-out 7 alternate; }
+.pickup-art__father-step { animation: pickup-footsteps .38s .22s ease-in-out 4 alternate; }
+.pickup-art__route { opacity: 0; transition: opacity .6s ease; }
+.pickup-art[data-matched="true"] .pickup-art__route { opacity: .55; }
+.pickup-art[data-week="4"] .pickup-art__route { opacity: 1; }
+.pickup-art[data-week="4"] .pickup-art__route path { stroke: #967454; stroke-width: 2; }
+.pickup-art[data-week="4"] .pickup-art__walk,
+.pickup-art[data-week="4"] .pickup-art__father,
+.pickup-art[data-week="4"] .pickup-art__child,
+.pickup-art[data-week="4"] .pickup-art__father-step,
+.pickup-art[data-week="4"] .pickup-art__child-step { animation: none; }
+.pickup-art[data-week="4"] .pickup-art__walk { opacity: .68; }
+.pickup-art[data-week="4"] .pickup-art__child { transform: translate(-90px, 0); }
+.pickup-art[data-week="4"][data-planned="true"] .pickup-art__route path { stroke: #5c795e; }
+.pickup-art[data-week="4"][data-planned="true"] .pickup-art__walk { opacity: .86; }
+
+@keyframes pickup-leave-gate {
+  0%, 56% { transform: translate(0, 0); }
+  100% { transform: translate(43px, -2px); }
+}
+@keyframes pickup-come-to-dad {
+  0%, 6% { transform: translate(-97px, 0); }
+  55%, 100% { transform: translate(0, 0); }
+}
+@keyframes pickup-meet-daughter {
+  0%, 14% { transform: translate(12px, 0); }
+  51%, 100% { transform: translate(0, 0); }
+}
+@keyframes pickup-footsteps {
+  from { transform: translateY(0); }
+  to { transform: translateY(-1.4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pickup-art *, .pickup-art *::before, .pickup-art *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
