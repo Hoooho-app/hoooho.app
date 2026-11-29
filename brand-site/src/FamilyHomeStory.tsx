@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import MonthAgenda from "./MonthAgenda";
 import FamilyRhythm from "./FamilyRhythm";
+import AppBundleArt from "./AppBundleArt";
 import "./family-home-story.css";
 
 const tasks = [
@@ -320,11 +321,16 @@ function TaskMap() {
   );
 }
 
-type ListedApp = { name: string; category: string };
-type StoryProps = { products: readonly ListedApp[]; onSelectCategory: (category?: string) => void };
+type StoryProps = {
+  products: readonly { id: string | number; name: string; image?: string }[];
+  onSelectCategory: (category?: string) => void;
+};
+
+const membershipEmail = "hoooho.app@gmail.com";
+const membershipContact = "mailto:" + membershipEmail + "?subject=" + encodeURIComponent("咨询开通护护家庭月度订阅");
 
 export default function FamilyHomeStory({ products, onSelectCategory }: StoryProps) {
-  const groups = [...new Set(products.map(product => product.category))];
+  const subscriptionDialog = useRef<HTMLDialogElement>(null);
   return (
     <div className="manager-stories container">
       <section className="manager-banner manager-overview" id="family-agenda" aria-labelledby="manager-overview-title">
@@ -343,32 +349,35 @@ export default function FamilyHomeStory({ products, onSelectCategory }: StoryPro
         <FamilyRhythm />
       </section>
 
-      <section className="manager-banner manager-membership" aria-labelledby="manager-membership-title">
-        <div className="manager-copy">
-          <h2 id="manager-membership-title"><span className="manager-price"><small>¥</small>8.8<em> / 月</em></span><span>管全家的大小事。</span></h2>
-          <p>一份家庭月费，打通护护旗下所有 App。家人在各自需要的 App 里记，回到同一个家庭管家就能一起看。</p>
-          <a className="manager-directory-link" href="#apps" onClick={() => onSelectCategory()}>查看旗下全部 App</a>
-        </div>
-        <div className="membership-map">
-          <div className="membership-hub">
-            <img src="/family-site/make-media/brand-mark.svg" alt="" width="37" height="37" />
-            <div><strong>护护家庭管家</strong><span>一个家庭 · 一份月费</span></div>
+      <section className="manager-banner manager-membership" id="family-membership" aria-labelledby="manager-membership-title">
+        <div className="manager-copy membership-copy">
+          <span className="membership-plan">家庭月度订阅</span>
+          <h2 id="manager-membership-title"><span>一个账户，</span><span>全家通用。</span></h2>
+          <p className="membership-price" aria-label="每月 8 元 8 角"><span className="membership-currency">¥</span><strong>8.80</strong><span className="membership-period">/月</span></p>
+          <p className="membership-desc">从证件、健康到餐食和账本，都装进护护家庭管家。旗下 App 共用一份月费。</p>
+          <div className="membership-actions">
+            <a className="membership-subscribe" href={membershipContact} aria-haspopup="dialog" aria-controls="membership-dialog"
+              onClick={event => {
+                const dialog = subscriptionDialog.current;
+                if (dialog && typeof dialog.showModal === "function" && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+                  event.preventDefault();
+                  dialog.showModal();
+                }
+              }}>开启订阅</a>
+            <a className="manager-directory-link" href="#apps" onClick={() => onSelectCategory()}>查看全部 App</a>
           </div>
-          <ul className="membership-groups" aria-label="家庭管家连接的 App 类别">
-            {groups.map(category => {
-              const apps = products.filter(product => product.category === category);
-              return (
-                <li key={category}>
-                  <a href="#apps" onClick={() => onSelectCategory(category)} aria-label={`查看${category}的 ${apps.length} 款 App`}>
-                    <strong>{category}</strong>
-                    <span>{apps[0].name}{apps.length > 1 && ` 等 ${apps.length} 款`}</span>
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="membership-note">共 {products.length} 款，含筹备中的产品。点选类别查看进展。</p>
         </div>
+        <AppBundleArt products={products} />
+        <dialog className="membership-dialog" id="membership-dialog" ref={subscriptionDialog}
+          aria-labelledby="membership-dialog-title" aria-describedby="membership-dialog-status">
+          <form method="dialog"><button className="membership-dialog-close" aria-label="关闭订阅说明">×</button></form>
+          <img className="membership-dialog-mark" src="/family-site/make-media/brand-mark.svg" alt="" width="38" height="38" loading="lazy" />
+          <h3 id="membership-dialog-title">家庭月度订阅</h3>
+          <p className="membership-dialog-price">¥8.80/月</p>
+          <p className="membership-dialog-text" id="membership-dialog-status">家庭统一订阅尚未开放在线付款。想了解开通进度，可以直接联系护护。</p>
+          <a className="membership-subscribe" href={membershipContact}>邮件咨询开通</a>
+          <p className="membership-dialog-email">{membershipEmail}</p>
+        </dialog>
       </section>
     </div>
   );
