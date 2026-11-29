@@ -329,7 +329,7 @@ function Hero() {
           <span className="tiny-sun" /> SMALL APPS. BIG CARE.
         </div>
         <h1 id="hero-title">
-          把小事收好，
+          把小事做好，
           <br />
           <span>把生活过好。</span>
         </h1>
@@ -342,9 +342,6 @@ function Hero() {
           找到你的那一款
           <Icon name="arrow" size={17} />
         </a>
-        <div className="hero-footnote">
-          <span className="small-line" /> 为每一个你，和你在意的人。
-        </div>
       </div>
       <div className="hero-visual">
         <div className="hero-photo">
