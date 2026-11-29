@@ -4,7 +4,7 @@ import MealsScene from "./MealsScene";
 import BudgetScene from "./BudgetScene";
 import "./family-rhythm.css";
 
-import { budgetTotal, excludedRecipe, healthRecord, weekMenu } from "./family-flow-data";
+import { excludedRecipe, healthRecord, initialPlan, revisedPlan, replacementRecipe, shrimpRecipe } from "./family-flow-data";
 
 const apps = [
   { id: "health", name: "护护健康记录", number: "01", Component: FeedingScene },
@@ -12,23 +12,27 @@ const apps = [
   { id: "finance", name: "家庭财务", number: "03", Component: BudgetScene },
 ] as const;
 
+const removedCost = initialPlan.budgetTotal - revisedPlan.budgetTotal;
 const steps = [
-  { duration: 3200, label: "日常记录", text: `连续 ${healthRecord.feedingDates.length} 天的早晚奶点，留在女儿的喂养档案里。` },
-  { duration: 3300, label: "识别配料", text: `餐食读到她的过敏原「${healthRecord.allergen}」，在候选菜谱中找到了同一项配料。` },
-  { duration: 3400, label: "筛选菜谱", text: `${excludedRecipe.name}被移出，留下家里常吃的三道菜。` },
-  { duration: 3800, label: "排好一周", text: `三道家常菜轮换排成 ${weekMenu.length} 餐，整周菜单一起交给家庭财务。` },
-  { duration: 3500, label: "合并用量", text: "财务把七餐里重复出现的食材加在一起，按上次买菜的价格估算。" },
-  { duration: 4800, label: "预算预测", text: `按这份菜单采购，鸡肉、番茄和大米三样食材预计共 ${budgetTotal} 元。` },
+  { duration: 1600, label: "记下忌口", text: "女儿的早晚奶点已记好，再补一条过敏记录。" },
+  { duration: 1200, label: "核对配料", text: `餐食读到「${healthRecord.allergen}过敏」，开始筛选家常菜。` },
+  { duration: 1050, label: "筛掉花生", text: `${excludedRecipe.name}含${healthRecord.allergen}，移出候选菜。` },
+  { duration: 1550, label: "排好七餐", text: `周二、周五吃${shrimpRecipe.name}，七餐合成这份菜单。` },
+  { duration: 2350, label: "算好菜钱", text: `按这份菜单，四样食材预计 ${initialPlan.budgetTotal} 元，其中虾占 ${removedCost} 元。` },
+  { duration: 1950, label: "新增忌口", text: "菜单和预算都已排好，家人又记下了「虾过敏」。" },
+  { duration: 1500, label: "找出虾菜", text: `餐食重新核对，划掉周二、周五的${shrimpRecipe.name}。` },
+  { duration: 1850, label: "更新采购", text: `这两餐改成${replacementRecipe.name}，采购清单随之划去虾的 ${removedCost} 元。` },
+  { duration: 2750, label: "更新预算", text: `仍是七餐，预计菜钱从 ${initialPlan.budgetTotal} 元降到 ${revisedPlan.budgetTotal} 元。` },
 ] as const;
 const complete = steps.length - 1;
 
 export default function FamilyRhythm() {
   const surface = useRef<HTMLElement>(null);
   const [phase, setPhase] = useState(complete);
-  const [reduced, setReduced] = useState(true);
+  const [reduced, setReduced] = useState<boolean | null>(null);
   const [visible, setVisible] = useState(false);
   const clock = useRef({ beat: -1, remaining: 0 });
-  const playing = visible && !reduced;
+  const playing = visible && reduced === false;
 
   useEffect(() => {
     const node = surface.current;
@@ -73,17 +77,19 @@ export default function FamilyRhythm() {
   const step = steps[phase];
   return (
     <figure className="care-flow" ref={surface} aria-label="健康记录、餐食与财务的跨 App 联动示例"
-      data-phase={phase} data-motion={reduced ? "static" : playing ? "running" : "paused"}>
+      data-phase={phase} data-hydrated={reduced !== null} data-motion={reduced !== false ? "static" : playing ? "running" : "paused"}>
       <div className="flow-track">
         {apps.map(({ id, name, number, Component }) => {
-          const active = id === "health" ? phase <= 2 : id === "meals" ? phase >= 1 && phase <= 4 : phase >= 4;
+          const generated = id === "health" || phase >= (id === "meals" ? 1 : 4);
+          const active = id === "health" ? [0, 1, 5, 6].includes(phase)
+            : id === "meals" ? [1, 2, 3, 6, 7].includes(phase) : [4, 7, 8].includes(phase);
           return (
-            <section key={id} className="flow-card" data-app={id} data-active={active} aria-labelledby={`flow-app-${id}`}>
+            <section key={id} className="flow-card" data-app={id} data-generated={generated} data-active={active} aria-labelledby={`flow-app-${id}`}>
               <div className="flow-app-head">
                 <span className="flow-app-no" aria-hidden="true">{number}</span>
                 <h3 id={`flow-app-${id}`}>{name}</h3>
               </div>
-              <div className="flow-app-body"><Component phase={phase} /></div>
+              <div className="flow-app-body">{generated && <Component phase={phase} />}</div>
             </section>
           );
         })}
