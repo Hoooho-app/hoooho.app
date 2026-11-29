@@ -30,6 +30,17 @@
   padding: 0 clamp(14px,2.1cqi,29px) clamp(18px,2.2cqi,30px);
   background: linear-gradient(180deg, var(--tint), #fffdf8 85px);
 }
+.flow-card[data-generated="false"] {
+  background: #fafaf4;
+  --app-ink: #8a9184;
+  --app-rule: #e3e4d8;
+}
+.flow-card[data-generated="false"] .flow-app-head h3 { color: #788074; }
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .care-flow[data-hydrated="false"] :is(.flow-app-body,.flow-caption-strip > *) { visibility: hidden; }
+}
+
 .flow-card + .flow-card { border-inline-start: 1px solid var(--flow-edge); }
 .flow-card[data-app="meals"] { --app-ink: #3d6651; --tint: #e9f1e5; --app-rule: #d6dfd2; }
 .flow-card[data-app="finance"] { --app-ink: #765c30; --tint: #f6eed9; --app-rule: #e5dac3; }
@@ -54,7 +65,7 @@
   letter-spacing: -.045em;
   line-height: 1.35;
 }
-.flow-app-body { min-width: 0; min-height: 330px; padding-top: clamp(14px,1.8cqi,23px); }
+.flow-app-body { min-width: 0; min-height: 363px; padding-top: clamp(14px,1.8cqi,23px); }
 .flow-sheet { min-width: 0; }
 .flow-sheet p, .flow-sheet h4, .flow-sheet ul { margin: 0; }
 .flow-scene-title {
@@ -83,6 +94,13 @@
 .flow-sheet small { color: var(--flow-muted); font-size: 12px; font-weight: 450; line-height: 1.4; }
 .flow-row-main small, .flow-row-value small { display: block; }
 .flow-row-value { color: var(--app-ink); font-weight: 600; text-align: end; }
+.flow-typed {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+  line-height: 1.3;
+}
+.flow-typed-ink { display: block; }
 .flow-keyword {
   border-radius: .32em;
   padding-inline: .13em;
@@ -119,12 +137,13 @@
   line-height: 1.55;
 }
 .flow-ai-name .flow-icon { width: 18px; height: 18px; }
-.flow-meal-ai:is([data-mode="extract"],[data-mode="exclude"]) .flow-ai-name {
+.flow-meal-ai:is([data-mode="extract"],[data-mode="exclude"],[data-mode="update"]) .flow-ai-name {
   color: #fffdf0;
   background: #315f49;
 }
 .flow-ai-status { min-width: 0; }
 .flow-row[data-decision="matched"] { border-radius: 5px; background: #fff2d9; }
+.flow-row[data-decision="replaced"] { border-radius: 5px; background: #dfedda; }
 .flow-row[data-decision="removed"] { color: #785947; background: #f6ede4; border-radius: 5px; }
 .flow-row[data-decision="removed"] s {
   text-decoration: line-through;
@@ -174,7 +193,6 @@
 }
 .flow-receipt-short { display: none; }
 .flow-receipt[data-received="true"] { color: #325d47; font-weight: 620; }
-.flow-estimate { color: var(--app-ink); }
 .flow-caption-strip {
   display: flex;
   align-items: center;
@@ -190,36 +208,68 @@
 .flow-caption-line { font-size: clamp(15px,1.55cqi,18px); font-weight: 540; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .flow-keyword, .flow-ai-name { transition: color .25s, background .25s, box-shadow .25s; }
-  .care-flow[data-motion="running"][data-phase="1"] .flow-keyword[data-highlight="true"] {
-    animation: focus-keyword .85s ease-out backwards;
+  .flow-keyword, .flow-ai-name { transition: color .18s, background .18s, box-shadow .18s; }
+
+  .flow-typed[data-typing="true"] { --typing-time: .8s; --typing-delay: .14s; }
+  .flow-typed[data-typing="true"] .flow-typed-ink {
+    animation: flow-type-ink var(--typing-time) steps(var(--letters),end) var(--typing-delay) both;
   }
-  .care-flow[data-motion="running"][data-phase="1"] .flow-card[data-app="meals"] .flow-keyword { animation-delay: .26s; }
-  .care-flow[data-motion="running"][data-phase="2"] [data-decision="removed"] s {
+  .flow-typed[data-typing="true"]::after {
+    content: "";
+    position: absolute;
+    top: .04em;
+    bottom: .07em;
+    border-left: 1.5px solid #855833;
+    animation: flow-type-caret var(--typing-time) steps(var(--letters),end) var(--typing-delay) both,
+               flow-caret-blink .58s step-end calc(var(--typing-delay) + var(--typing-time)) infinite;
+  }
+  .care-flow[data-phase="0"] .flow-allergy .flow-typed { --typing-delay: .24s; }
+  .care-flow[data-phase="0"] [data-app="health"] .flow-row,
+  .care-flow[data-phase="1"] [data-app="meals"] .flow-row,
+  .care-flow[data-phase="4"] [data-app="finance"] .flow-row {
+    animation: flow-row-in .25s ease-out backwards;
+  }
+  .flow-sheet .flow-row:nth-child(2) { animation-delay: .04s; }
+  .flow-sheet .flow-row:nth-child(3) { animation-delay: .08s; }
+  .flow-sheet .flow-row:nth-child(4) { animation-delay: .12s; }
+  .care-flow[data-phase="5"] [data-allergen="虾"] { animation: flow-row-in .24s ease-out backwards; }
+
+  .care-flow:is([data-phase="1"],[data-phase="6"]) .flow-keyword[data-highlight="true"] {
+    animation: focus-keyword .54s ease-out backwards;
+  }
+  .care-flow:is([data-phase="2"],[data-phase="6"],[data-phase="7"]) [data-decision="removed"] s {
     position: relative;
     display: inline-block;
     text-decoration-color: transparent;
   }
-  .care-flow[data-motion="running"][data-phase="2"] [data-decision="removed"] s::after {
+  .care-flow:is([data-phase="2"],[data-phase="6"],[data-phase="7"]) [data-decision="removed"] s::after {
     content: "";
     position: absolute;
     inset: 50% 0 auto;
     height: 2px;
     background: #a64c34;
     transform-origin: left;
-    animation: focus-exclude .65s cubic-bezier(.22,.64,.34,1) .12s both;
+    animation: focus-exclude .43s cubic-bezier(.22,.64,.34,1) .08s both;
   }
-  .care-flow[data-motion="running"][data-phase="4"] .flow-week::after {
-    animation: focus-pass .85s ease-out both;
+  .care-flow[data-phase="4"] .flow-week::after { animation: focus-pass .55s ease-out both; }
+  .care-flow[data-phase="3"] .flow-week::after {
+    animation: focus-select .64s cubic-bezier(.18,.72,.22,1) both;
   }
-  .care-flow[data-motion="running"][data-phase="3"] .flow-week::after {
-    animation: focus-select .95s cubic-bezier(.18,.72,.22,1) both;
+  .care-flow[data-phase="4"] .flow-receipt, .care-flow[data-phase="4"] .flow-estimate,
+  .care-flow[data-phase="7"] .flow-difference, .care-flow[data-phase="8"] .flow-current {
+    animation: focus-receive .4s ease-out both;
   }
-  .care-flow[data-motion="running"][data-phase="4"] .flow-receipt,
-  .care-flow[data-motion="running"][data-phase="5"] .flow-estimate { animation: focus-receive .65s ease-out both; }
+  .care-flow[data-phase="7"] [data-decision="replaced"] :is(.flow-icon,.flow-row-main) {
+    animation: flow-replace .37s cubic-bezier(.18,.7,.28,1) both;
+  }
+  @keyframes flow-type-ink { from { clip-path: inset(-1px 100% -1px 0); } to { clip-path: inset(-1px 0 -1px 0); } }
+  @keyframes flow-type-caret { from { left: 0; } to { left: 100%; } }
+  @keyframes flow-caret-blink { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
+  @keyframes flow-row-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+  @keyframes flow-replace { from { opacity: .15; transform: translateX(5px); } to { opacity: 1; transform: none; } }
   @keyframes focus-keyword {
     from { color: inherit; background: transparent; box-shadow: 0 0 0 0 transparent; }
-    70% { color: var(--keyword-ink); background: #ffd277; box-shadow: 0 0 0 3px #f2c1758c; }
+    66% { color: var(--keyword-ink); background: #ffd277; box-shadow: 0 0 0 3px #f2c1758c; }
   }
   @keyframes focus-exclude { from { transform: scaleX(0); } to { transform: scaleX(1); } }
   @keyframes focus-pass {
@@ -232,7 +282,7 @@
     45% { clip-path: inset(0 0 90% 0); }
     to { clip-path: inset(0); }
   }
-  @keyframes focus-receive { from { transform: translateY(4px); opacity: .45; } to { transform: none; opacity: 1; } }
+  @keyframes focus-receive { from { transform: translateY(3px); opacity: .35; } to { transform: none; opacity: 1; } }
 }
 
 .flow-sheet .flow-context {
@@ -259,11 +309,12 @@
   border-radius: 6px;
 }
 .flow-receipt[data-received="true"] { border: 1px solid var(--selection); background: var(--selection-fill); }
+.flow-card[data-app="finance"] .flow-rows { min-height: 196px; }
 .flow-estimate {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto auto;
+  align-items: baseline;
+  gap: 4px 6px;
   margin-top: 7px;
   padding: 8px 10px;
   border-radius: 6px;
@@ -271,7 +322,19 @@
   background: #f3ead3;
   font-size: 13px;
 }
+.flow-estimate-summary { grid-column: 1; }
+.flow-estimate[data-state="revised"] { color: #345d43; background: #e4efdf; }
+.flow-estimate .flow-before { grid-column: 2; color: #766e5c; }
+.flow-estimate s.flow-before { font-weight: 520; font-size: 13px; }
+.flow-estimate .flow-difference {
+  color: #89462d;
+  font-size: 15px;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.flow-estimate :is(.flow-current,.flow-difference) { grid-column: 3; }
 .flow-estimate strong {
+  white-space: nowrap;
   font: 690 clamp(21px,2.5cqi,31px)/1 var(--font-sans);
   letter-spacing: -.04em;
 }
@@ -301,11 +364,11 @@
   pointer-events: none;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .care-flow[data-motion="running"][data-phase="3"] .flow-week {
-    animation: focus-capture .95s both;
+  .care-flow[data-phase="3"] .flow-week {
+    animation: focus-capture .64s both;
   }
-  .care-flow[data-motion="running"][data-phase="3"] .flow-week::before {
-    animation: focus-corners .9s cubic-bezier(.2,.7,.24,1) both;
+  .care-flow[data-phase="3"] .flow-week::before {
+    animation: focus-corners .6s cubic-bezier(.2,.7,.24,1) both;
   }
   @keyframes focus-capture {
     from { background-color: transparent; border-color: transparent; }
@@ -315,6 +378,10 @@
     from { transform: scale(1.06); opacity: 0; }
     to { transform: none; opacity: 1; }
   }
+}
+
+.care-flow[data-motion="paused"] *, .care-flow[data-motion="paused"] *::before, .care-flow[data-motion="paused"] *::after {
+  animation-play-state: paused !important;
 }
 
 @container family-flow (max-width: 830px) {
@@ -332,7 +399,7 @@
   .flow-app-head { flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; min-height: 73px; }
   .flow-app-no { font-size: clamp(27px,5.5cqi,35px); }
   .flow-app-head h3 { font-size: clamp(13px,2.9cqi,16px); line-height: 1.3; }
-  .flow-app-body { min-height: 307px; padding-top: 12px; }
+  .flow-app-body { min-height: 345px; padding-top: 12px; }
   .flow-scene-title { min-height: 2.65em; font-size: clamp(14px,2.7cqi,16px); line-height: 1.32; text-wrap: balance; }
   .flow-sheet .flow-context, .flow-meal-ai, .flow-receipt {
     align-content: center;
@@ -367,8 +434,24 @@
   .flow-week-head .flow-icon { width: 15px; height: 15px; }
   .flow-week .flow-row { min-height: 46px; }
   .flow-day { font-size: 11px; }
-  .flow-estimate { flex-wrap: wrap; align-content: center; gap: 2px 5px; padding: 5px; font-size: 12px; }
+  .flow-card[data-app="finance"] .flow-rows { min-height: 176px; }
+  .flow-card[data-app="finance"] .flow-row { min-height: 44px; }
+  .flow-estimate {
+    grid-template-columns: auto minmax(0,1fr);
+    align-content: center;
+    gap: 2px;
+    min-height: 52px;
+    padding: 5px;
+    font-size: 12px;
+  }
+  .flow-estimate-summary { grid-column: 1 / -1; }
+  .flow-estimate .flow-current { grid-column: 2; justify-self: end; }
+  .flow-estimate .flow-before { grid-column: 1; }
+  .flow-estimate .flow-difference { grid-column: 2; justify-self: end; font-size: 12px; }
+  .flow-estimate strong.flow-before { font-size: 17px; }
+  .flow-estimate s.flow-before { font-size: 12px; }
   .flow-estimate strong { font-size: 23px; }
+  .flow-estimate[data-state="initial"] .flow-current { grid-column: 1 / -1; justify-self: start; }
   .flow-caption-strip { min-height: 66px; column-gap: 9px; padding: 10px 12px; }
   .flow-caption-step { font-size: 12px; }
   .flow-caption-line { font-size: 14px; }
@@ -376,7 +459,7 @@
 @container family-flow (max-width: 390px) {
   .flow-card { padding-inline: 4px; }
   .flow-app-head { min-height: 66px; }
-  .flow-app-body { min-height: 310px; padding-top: 10px; }
+  .flow-app-body { min-height: 345px; padding-top: 10px; }
   .flow-scene-title { font-size: 13px; }
   .flow-row { gap: 2px 3px; min-height: 48px; }
   .flow-row > .flow-icon { width: 17px; height: 17px; }
@@ -392,7 +475,7 @@
 }
 @container family-flow (max-width: 310px) {
   .flow-app-head h3 { font-size: 12px; }
-  .flow-app-body { min-height: 327px; }
+  .flow-app-body { min-height: 355px; }
   .flow-sheet .flow-context, .flow-meal-ai { min-height: 58px; }
   .flow-receipt { min-height: 54px; }
   .flow-caption-strip { display: grid; align-content: center; justify-items: start; gap: 3px; min-height: 91px; }

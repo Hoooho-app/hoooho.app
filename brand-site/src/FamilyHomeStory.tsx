@@ -338,7 +338,7 @@ export default function FamilyHomeStory({ products, onSelectCategory }: StoryPro
       <section className="manager-banner manager-memory" id="family-rhythm" aria-labelledby="manager-memory-title">
         <div className="manager-copy">
           <h2 id="manager-memory-title">用得越久，<br />越懂你家的节奏。</h2>
-          <p>女儿几点喝奶、对什么过敏，健康记录里都有。排一周的菜单时，护护餐食会带上她的忌口。菜单一排好，家庭财务就能估出下周的菜钱。</p>
+          <p>女儿的奶点和忌口，记在健康记录里。要是又记下一种过敏原，护护餐食会换掉受影响的菜，家庭财务也会重算这一周的菜钱。</p>
         </div>
         <FamilyRhythm />
       </section>

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 export type FlowIconName = "morning-milk" | "evening-milk" | "peanut" | "noodles" | "chicken-rice"
-  | "tomato-rice" | "porridge" | "yuan" | "spark" | "check" | "week";
+  | "shrimp" | "shrimp-rice" | "tomato-rice" | "porridge" | "yuan" | "spark" | "check" | "week";
 
 const milkBottle = (
   <>
@@ -28,6 +28,19 @@ const art: Record<FlowIconName, ReactNode> = {
   peanut: <>
     <path d="M23.1 3.7c4.9.3 7.2 5.9 4.5 9.6-1.5 2.1-4.5 3-6.2 4.7-1.9 1.9-1.3 4.9-3.7 7.6-2.4 2.9-7.8 3.3-11 .3-3.1-2.9-3.2-7.9.2-10.8 2.5-2.2 5.5-1.7 7.4-3.6 1.8-1.8 1.8-4.5 3.6-6.1a6.9 6.9 0 0 1 5.2-1.7Z" fill="#e8bf87" stroke="#825c37" />
     <path d="m19.1 8.9 4.5 4.1m-2-5.8 3.8 3.5m-16.6 7 5.8 5.6m-7.1-2.9 4.4 4.3m-.5-9.2 5.1 4.7" stroke="#a5754c" />
+  </>,
+  shrimp: <>
+    <path d="M4.7 12.4c4-4.9 9.9-7.1 15.3-5.4 5 1.5 8.1 5.9 7.2 10.8-.8 4.7-5.9 7.8-10.3 6.9-3-.6-5.1-2.4-5.6-5.3 2.8 2.3 6.2 2.4 8.2.2 2.4-2.7.9-6.9-2.4-7.6-3.1-.7-5.6 2.4-8.7 2.2Z" fill="#efb79c" stroke="#975f49" />
+    <path d="M12.3 20.7c-2.5-1.2-4.4-1.1-6.3.4l3.7 1.3-1.4 3.5c2.9-.4 4.7-1.8 5.9-3.5Z" fill="#dd977a" stroke="#975f49" />
+    <path d="M7.9 10.5C5 8.2 3.8 8.6 2.4 9.3m6.6.4C6.9 6.9 6.6 5.9 7.8 4.3m10.1 2.4-1.1 4m5-2.3-2.1 3.6m5.7.2-3.5 1.3m3.6 6-3.3-1.1" stroke="#ab7057" strokeWidth="1.25" />
+    <circle cx="10.5" cy="10.6" r="1" fill="#674935" stroke="none" />
+  </>,
+  "shrimp-rice": <>
+    <path d="M4.4 17.1c.4-3.9 2.9-6.4 6.8-6.5a5.3 5.3 0 0 1 7.9-.9c4.3-.5 7.3 2.8 8 6.5Z" fill="#fcf2d8" />
+    <path d="M9.5 15.5c-1.4-2-.7-4.1 1.2-4.5 2-.5 3.2.7 3.4 2.8m-4.4-3.2 2.2 1 .6-1.9" fill="#dc8b72" stroke="#986551" strokeWidth="1.15" />
+    <path d="M16.1 11.8c1.1-3.5 5.4-5.1 8-2.9 2.5 2 1.8 5.6-1 6.5-2.2.7-4.1-.3-4.8-2.3 2.4 1.2 4 .1 3.4-1.4-.6-1.5-2.4-1.4-3.6.6Z" fill="#e8aa86" stroke="#9a6049" strokeWidth="1.25" />
+    <path d="M3 17h26c-.9 5.9-5.1 9.2-10.6 9.8h-5C7.8 26.1 3.8 22.7 3 17Z" fill="#e2c8b7" />
+    <path d="M8 20.3h16m-11 7.4h6.3" stroke="#a47a68" />
   </>,
   noodles: <>
     <path d="m15 14.8 11.4-9.5m-7.8 9.2 11-6.8" stroke="#866447" strokeWidth="2" />
