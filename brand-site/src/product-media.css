@@ -15,13 +15,6 @@
   border-radius: 11px;
   box-shadow: 0 4px 8px #724f4929;
 }
-.records-note strong {
-  display: block;
-  margin: 4px 0;
-  color: #815d4d;
-  font-size: 12px;
-  font-weight: 600;
-}
 .records-note i { display: block; width: 82%; margin-top: 5px; height: 1px; background: #c5af9d; }
 .records-note i:last-child { width: 64%; }
 .play-picture img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 53% center; }

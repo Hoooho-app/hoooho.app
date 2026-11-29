@@ -146,18 +146,15 @@ function WalletArt({ large = false }: { large?: boolean }) {
   return (
     <div className="wallet-art" aria-hidden="true">
       <div className="wallet-document doc-back">
-        <span>PASSPORT</span>
         <div className="passport-emblem"><Icon name="flower" size={26} /></div>
       </div>
       <div className="wallet-document doc-front">
-        <span>HOOOHO CARDS</span>
         <div className="document-lines"><i /><i /><i /></div>
         <div className="portrait"><i /></div>
       </div>
       <div className="wallet-body">
         <div className="wallet-stitch" />
         <span className="wallet-wordmark">护护<br />证件卡包</span>
-        <span className="wallet-logo">hoooho.</span>
         <div className="wallet-tab"><span /></div>
       </div>
     </div>
@@ -169,14 +166,11 @@ function HealthArt() {
     <div className="health-art" aria-hidden="true">
       <div className="health-book">
         <div className="book-spine" />
-        <span className="book-eyebrow">HOOOHO RECORDS</span>
         <img className="book-app-mark" src={familyApps.health.logo} width="512" height="512" alt="" />
         <span className="book-title">儿童健康<br />记录手册</span>
-        <span className="book-brand">hoooho.</span>
       </div>
       <div className="health-note records-note">
-        <span className="note-dot" /><span>就医准备</span>
-        <strong>症状经过</strong>
+        <Icon name="heart" size={24} />
         <i /><i />
       </div>
       <div className="health-ball" />
@@ -259,55 +253,31 @@ function Hero() {
   return (
     <section className="hero container" aria-labelledby="hero-title">
       <div className="hero-copy">
-        <div className="eyebrow">
-          <span className="tiny-sun" /> SMALL APPS. BIG CARE.
-        </div>
+        <p className="manager-name">护护家庭管家</p>
         <h1 id="hero-title">
           把小事做好，
           <br />
           <span>把生活过好。</span>
         </h1>
         <p className="hero-description">
-          <strong>护护家庭管家</strong>，把一家人散落在各处的事收在一起。
-          <br className="desktop-break" />
-          让琐碎有处安放，让陪伴多一点。
+          从证件换新到这一周吃什么，全家的安排一处就能看清。
         </p>
-        <a className="button button-primary" href="/#apps">
-          找到你的那一款
-          <Icon name="arrow" size={17} />
-        </a>
+        <details className="manager-download">
+          <summary className="button button-primary">
+            下载管家
+            <Icon name="arrow-down" size={17} />
+          </summary>
+          <p>管家下载正在准备中。<a href="#apps">查看旗下 App</a></p>
+        </details>
       </div>
-      <div className="hero-visual">
-        <div className="hero-photo">
-          <img
-            src="/family-site/make-media/everyday-care.webp"
-            alt="陶土色的小屋、相依的家人木偶和绿植，组成温暖的家庭日常静物"
-            fetchPriority="high"
-          />
-        </div>
-        <div className="round-seal">
-          <svg viewBox="0 0 100 100" width="100" height="100" aria-hidden="true">
-            <defs>
-              <path id="seal-circle" d="M50,50m-35,0a35,35 0 1,1 70,0a35,35 0 1,1-70,0" />
-            </defs>
-            <text>
-              <textPath href="#seal-circle" textLength="215" lengthAdjust="spacing">
-                A LITTLE CARE · EVERY DAY ·{" "}
-              </textPath>
-            </text>
-          </svg>
-          <BrandMark />
-        </div>
-        <div className="photo-caption">
-          <span className="caption-icon">
-            <Icon name="heart" size={22} />
-          </span>
-          <div>
-            <strong>在一起，就是好日常。</strong>
-            <span>Made for you. Made for family.</span>
-          </div>
-        </div>
-        <span className="photo-index">01 — THE EVERYDAY COLLECTION</span>
+      <div className="manager-portrait">
+        <img
+          src="/family-site/make-media/manager-croc.webp"
+          width="724"
+          height="724"
+          alt="小鳄鱼管家系着橘色领巾，一手拿着家门钥匙，一手翻开家庭手账。"
+          fetchPriority="high"
+        />
       </div>
     </section>
   );
@@ -342,13 +312,7 @@ function AppCollection({ filter, setFilter }: { filter: string; setFilter: (cate
   return (
     <section className="apps-section container" id="apps" aria-labelledby="apps-title">
       <div className="section-heading">
-        <div>
-          <div className="eyebrow section-eyebrow">THE HOOOHO FAMILY</div>
-          <h2 id="apps-title">日常的每一面，都有照顾。</h2>
-        </div>
-        <span className="section-side-note">
-          各有所长，一样贴心。<span>为真实生活而做的 App 家族</span>
-        </span>
+        <h2 id="apps-title">日常的每一面，都有照顾。</h2>
       </div>
       <div className="collection-toolbar">
         <div className="category-tabs" role="tablist" aria-label="按 App 类别筛选">
@@ -365,10 +329,6 @@ function AppCollection({ filter, setFilter }: { filter: string; setFilter: (cate
             </button>
           ))}
         </div>
-        <span className="collection-count">
-          精心打磨，慢慢生长
-          <Icon name="leaf" size={15} />
-        </span>
       </div>
       <div className="app-grid" aria-live="polite">
         {visible.map((product) => {
@@ -383,42 +343,29 @@ function AppCollection({ filter, setFilter }: { filter: string; setFilter: (cate
               >
                 <div className="art-topline">
                   <span className="app-icon">
-                    <img className="product-icon-image" src={product.logo} alt="" width="44" height="44" loading="lazy" decoding="async" />
-                  </span>
-                  <span className={`status-label ${product.href ? "status-live" : ""}`}>
-                    <i />
-                    {product.href ? "产品介绍" : "Coming Soon"}
+                    <img className="product-icon-image" src={product.logo} alt="" width="50" height="50" loading="lazy" decoding="async" />
                   </span>
                 </div>
                 {product.illustration ? (
                   <img className="idea-illustration" src={product.illustration} alt="" loading="lazy" decoding="async" />
                 ) : product.id === "cards" ? <WalletArt /> : <HealthArt />}
-                <span className="art-category">{product.category}</span>
               </ArtFrame>
               <div className="app-card-content">
                 <div className="app-name-row">
                   <h3>{product.name}</h3>
-                  {product.english && <span>{product.english}</span>}
                 </div>
-                <p>
-                  {product.description}
-                  {product.detail && <><br />{product.detail}</>}
-                </p>
-                {product.href && (
-                  <a className="app-text-link" href={product.href}>
-                    认识证件卡包
-                    <Icon name="arrow" size={16} />
-                  </a>
-                )}
+                <p>{product.description}</p>
+                <div className="app-card-footer">
+                  {product.downloadUrl ? (
+                    <a className="app-download" href={product.downloadUrl} aria-label={`下载${product.name}`}>
+                      下载 <Icon name="arrow" size={14} />
+                    </a>
+                  ) : <span className="app-coming-soon" lang="en">Coming Soon</span>}
+                </div>
               </div>
             </article>
           );
         })}
-      </div>
-      <div className="collection-bottom">
-        <span className="small-dot" />
-        <p>不必一次拥有全部，先从生活里的一件小事开始。</p>
-        <BrandMark />
       </div>
     </section>
   );

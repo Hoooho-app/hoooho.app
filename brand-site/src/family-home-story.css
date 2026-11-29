@@ -558,24 +558,28 @@
   line-height: 1.12;
 }
 .membership-copy h2 span { display: block; }
-.membership-copy > .membership-price {
+.membership-price {
   display: flex;
   align-items: baseline;
-  gap: .05em;
-  margin: clamp(16px, 2.2vw, 29px) 0 0;
-  color: #254a36;
+  gap: .035em;
   font-family: var(--font-sans);
-  font-size: clamp(64px, 6.3vw, 96px);
-  line-height: .94;
+  line-height: 1;
   white-space: nowrap;
 }
-.membership-price strong {
-  font-weight: 590;
-  letter-spacing: -.065em;
-  font-variant-numeric: lining-nums tabular-nums;
+.membership-copy > .membership-price {
+  margin: clamp(16px, 2.2vw, 29px) 0 0;
+  color: #254a36;
+  font-size: clamp(64px, 6.3vw, 96px);
+  line-height: 1;
 }
-.membership-currency { align-self: flex-start; margin-top: .17em; font-size: .42em; font-weight: 560; line-height: 1; }
-.membership-period { margin-left: .2em; color: var(--panel-secondary); font-size: clamp(16px, 1.24vw, 20px); font-weight: 560; }
+.membership-price strong {
+  font-weight: 630;
+  letter-spacing: -.035em;
+  font-variant-numeric: lining-nums;
+}
+.membership-fraction { font-size: .62em; letter-spacing: 0; }
+.membership-currency { font-size: .43em; font-weight: 560; }
+.membership-period { margin-left: .24em; color: var(--panel-secondary); font-size: clamp(16px, 1.24vw, 20px); font-weight: 560; }
 .membership-copy > .membership-desc {
   max-width: 27em;
   margin-top: 15px;
@@ -644,7 +648,8 @@
 .membership-dialog-close:hover { background: #e7eddf; }
 .membership-dialog-mark { display: block; width: 38px; height: 38px; margin-bottom: 14px; }
 .membership-dialog h3 { margin: 0; font-size: clamp(24px, 3.4vw, 31px); font-weight: 680; line-height: 1.22; letter-spacing: -.045em; }
-.membership-dialog-price { margin: 10px 0 0; color: #315b40; font-size: 24px; font-weight: 630; line-height: 1.2; }
+.membership-dialog-price { margin: 10px 0 0; color: #315b40; font-size: 34px; }
+.membership-dialog-price .membership-period { font-size: 14px; }
 .membership-dialog-text { margin: 14px 0 20px; color: #46584c; font-size: 16px; line-height: 1.7; }
 .membership-dialog-email { margin: 10px 0 0; color: #576b5b; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
 .membership-dialog :is(a,button):focus-visible { outline: 2px solid #385e45; outline-offset: 3px; }
