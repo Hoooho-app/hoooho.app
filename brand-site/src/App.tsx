@@ -270,12 +270,12 @@ function Hero() {
           <p>管家下载正在准备中。<a href="#apps">查看旗下 App</a></p>
         </details>
       </div>
-      <div className="manager-portrait">
+      <div className="manager-still-life">
         <img
-          src="/family-site/make-media/manager-croc.webp"
-          width="724"
-          height="724"
-          alt="小鳄鱼管家系着橘色领巾，一手拿着家门钥匙，一手翻开家庭手账。"
+          src="/family-site/make-media/everyday-care.webp"
+          width="1280"
+          height="1024"
+          alt="陶土色的小屋围着一家三口的木偶，旁边摆着绿植。"
           fetchPriority="high"
         />
       </div>

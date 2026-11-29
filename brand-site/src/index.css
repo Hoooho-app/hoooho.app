@@ -234,18 +234,15 @@
   font-weight: 650;
   color: #4b624d;
 }
-.manager-portrait {
-  width: min(100%, 460px);
+.manager-still-life {
+  width: min(100%, 510px);
   justify-self: center;
 }
-.manager-portrait img {
+.manager-still-life img {
   display: block;
   width: 100%;
   height: auto;
-  transform: scaleX(-1);
-  mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent),
-    linear-gradient(to bottom, transparent, black 7%, black 96%, transparent);
-  mask-composite: intersect;
+  border-radius: 20px;
 }
 .manager-download summary {
   cursor: pointer;
@@ -263,7 +260,8 @@
 }
 .manager-download a { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 580px) {
-  .manager-portrait { width: min(82%, 300px); }
+  .manager-still-life { width: min(100%, 400px); }
+  .manager-still-life img { border-radius: 16px; }
   .manager-name { font-size: 13px; }
 }
 .hero-copy > .eyebrow {
