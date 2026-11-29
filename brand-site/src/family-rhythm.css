@@ -90,12 +90,13 @@
 .ledger-fields dd { margin: 0; font-weight: 590; text-align: end; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .care-stack[data-motion="running"] .care-face-layer { transition: opacity .19s ease-in, transform .19s ease-in, visibility 0s linear .19s; }
-  .care-stack[data-motion="running"] .care-face-layer[data-active="false"] { transform: translateY(-3px); }
-  .care-stack[data-motion="running"] .care-face-layer[data-active="true"] { animation: care-face-in .47s cubic-bezier(.22,.65,.25,1) both; transition-delay: 0s; }
-  @keyframes care-face-in {
-    0%, 29% { opacity: 0; transform: translateY(5px); }
-    100% { opacity: 1; transform: none; }
+  .care-stack[data-motion="running"] .care-face-layer {
+    transition: opacity .18s ease-out, transform .25s ease-out, visibility 0s linear .18s;
+  }
+  .care-stack[data-motion="running"] .care-face-layer[data-active="false"] { transform: translateY(4px); }
+  .care-stack[data-motion="running"] .care-face-layer[data-active="true"] {
+    transform: translateY(0);
+    transition: opacity .28s ease-in .09s, transform .37s ease-out, visibility 0s;
   }
 }
 @container care-stack (max-width: 700px) {
