@@ -67,6 +67,7 @@
   line-height: 1.9;
 }
 .agenda-scene {
+  container: family-stage / inline-size;
   position: relative;
   isolation: isolate;
   display: grid;
@@ -80,6 +81,9 @@
 .agenda-scene [data-kind="passport"] { --accent: #eec583; --mark: #965c2e; --tint: #faf1df; }
 .agenda-scene [data-kind="visit"] { --accent: #b2d9b6; --mark: #437854; --tint: #e9f3e7; }
 .agenda-scene [data-kind="school"] { --accent: #aacbe5; --mark: #497494; --tint: #e7eff7; }
+.agenda-scene [data-kind="play"] { --accent: #d5bce4; --mark: #78518a; --tint: #f4eaf7; }
+.agenda-scene [data-kind="pet"] { --accent: #edc3bb; --mark: #965e55; --tint: #f8eae5; }
+.agenda-scene [data-kind="gift"] { --accent: #e5b178; --mark: #a35a30; --tint: #fbecdc; }
 .agenda-sources {
   z-index: 1;
   width: 100%;
@@ -89,13 +93,39 @@
   align-items: start;
 }
 .agenda-source {
-  display: grid;
-  justify-items: center;
-  gap: 2px;
+  --arrival-delay: 0ms;
+  --exit-delay: 0ms;
+  --throw-start: clamp(78px, 13vw, 158px);
   position: relative;
   min-width: 0;
   text-align: center;
   color: #f6f5e7;
+}
+.agenda-source:nth-child(2) { --arrival-delay: 190ms; --exit-delay: 90ms; }
+.agenda-source:nth-child(3) { --arrival-delay: 380ms; --exit-delay: 180ms; }
+.agenda-source-face {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  transform-origin: 52% 70%;
+}
+/* The outer slot stays still so the wires always start at their final coordinates. */
+.agenda-scene:not([data-phase="rest"]) .agenda-sources:not([data-exiting="true"]) .agenda-source-face {
+  animation: agenda-app-in 720ms var(--arrival-delay) both;
+}
+.agenda-sources[data-exiting="true"] .agenda-source-face {
+  animation: agenda-app-out 410ms var(--exit-delay) both;
+}
+@keyframes agenda-app-in {
+  0% { opacity: 0; transform: translate(var(--throw-start), -23px) rotate(13deg) scale(.83); animation-timing-function: cubic-bezier(.16,.62,.32,.98); }
+  55% { opacity: 1; transform: translate(-5px, 2px) rotate(-3.2deg) scale(1.025); animation-timing-function: ease-out; }
+  80% { transform: translate(1px, -1px) rotate(.75deg) scale(.996); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes agenda-app-out {
+  0% { opacity: 1; transform: none; animation-timing-function: ease-out; }
+  22% { opacity: 1; transform: translate(4px, -2px) rotate(2deg); animation-timing-function: cubic-bezier(.64,.05,.92,.44); }
+  100% { opacity: 0; transform: translate(calc(-.68 * var(--throw-start)), 11px) rotate(-10deg) scale(.86); }
 }
 .agenda-app-icon {
   position: relative;
@@ -292,7 +322,7 @@
   transform-origin: 100% 100%;
   pointer-events: none;
 }
-.agenda-scene[data-phase="turn"] .agenda-planner-head::after { animation: agenda-page-corner 600ms ease-in-out both; }
+.agenda-scene[data-view="month"] .agenda-planner-head::after { animation: agenda-page-corner 600ms ease-in-out both; }
 @keyframes agenda-page-corner {
   0%, 100% { opacity: 0; transform: scale(0); }
   50% { opacity: .9; transform: scale(1); }
@@ -306,19 +336,48 @@
   line-height: 1.3;
 }
 .agenda-count {
-  margin-left: auto;
-  padding: 4px 8px;
-  border: 1px solid #d6dfc8;
-  border-radius: 999px;
-  color: #486343;
-  background: #eaf0dd;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.5;
-  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.agenda-rows { display: grid; margin: 3px 0; }
+.agenda-view-toggle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  padding: 3px;
+  border: 1px solid #c7d0bf;
+  border-radius: 10px;
+  background: #e9ede1;
+}
+.agenda-view-toggle button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 46px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  color: #4c5d4d;
+  background: transparent;
+  font: 600 13px/1.2 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color .2s, color .2s;
+}
+.agenda-view-toggle button[aria-pressed="true"] {
+  background: #35594a;
+  color: #fffdf1;
+  box-shadow: 0 1px 2px #203c3038;
+}
+.agenda-view-toggle button:not([aria-pressed="true"]):hover { background: #f6f8ee; }
+.agenda-view-toggle button:focus-visible { outline: 2px solid #a56135; outline-offset: 1px; }
+.agenda-view-toggle svg { width: 15px; height: 15px; }
+.agenda-planner-body { min-block-size: 314px; }
+.agenda-planner-body > * { animation: agenda-view-in .24s ease-out; }
+@keyframes agenda-view-in { from { opacity: .58; } to { opacity: 1; } }
+.agenda-rows { display: grid; margin: 0; }
 .agenda-row {
   position: relative;
   isolation: isolate;
@@ -357,7 +416,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
-  min-height: 53px;
+  min-height: 50px;
   cursor: pointer;
 }
 .agenda-row input[type="checkbox"] {
@@ -393,7 +452,7 @@
 .agenda-row[data-current="true"] .agenda-tick { border-color: #799779; }
 .agenda-row[data-done="true"] .agenda-tick { border-color: #497552; background: #497552; }
 .agenda-row[data-done="true"] .agenda-tick svg { transform: scale(1); opacity: 1; }
-.agenda-row-copy { display: grid; gap: 0; padding-block: 6px; }
+.agenda-row-copy { display: grid; gap: 0; min-width: 0; padding-block: 4px; }
 .agenda-row-copy b {
   color: #2d3c31;
   font-size: 15px;
@@ -626,11 +685,16 @@
   .agenda-planner-title strong { font-size: 18px; }
   .agenda-date-tab { flex-basis: 38px; }
   .agenda-date-tab b { font-size: 22px; }
-  .agenda-count { font-size: 11px; padding: 3px 6px; }
-  .agenda-row label { gap: 8px; min-height: 51px; }
+  .agenda-view-toggle button { min-width: 40px; min-height: 37px; padding-inline: 7px; }
+  .agenda-row label { gap: 8px; min-height: 48px; }
   .agenda-row-copy b { font-size: 14px; }
   .agenda-owner { gap: 4px; }
   .agenda-next { gap: 6px; }
+}
+@container family-stage (max-width: 290px) {
+  .agenda-planner-head { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 8px; }
+  .agenda-view-toggle { grid-column: 1 / -1; justify-self: stretch; margin-left: 0; }
+  .agenda-view-toggle button { flex: 1; }
 }
 @media (max-width: 375px) {
   .agenda-source small span { display: block; }
