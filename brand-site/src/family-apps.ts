@@ -3,7 +3,7 @@ type AppDetails = {
   category: string;
   description: string;
   logo: string;
-  character: string;
+  character: "father" | "mother" | "child" | "care" | "family";
   illustration?: string;
   href?: string;
   downloadUrl?: string;
@@ -16,7 +16,7 @@ const scene = (name: string) => `/family-site/project-art/${name}.webp`;
 export const familyApps = {
   cards: {
     name: "证件卡包", category: "家庭资料", description: "证件资料、有效期与换证",
-    logo: "/family-site/card-assets/wallet-icon.webp", href: "/id-cards", character: "kangaroo",
+    logo: "/family-site/card-assets/wallet-icon.webp", href: "/id-cards", character: "father",
   },
   health: {
     name: "健康记录", category: "健康照护", description: "健康观察与就医记录",
@@ -24,31 +24,31 @@ export const familyApps = {
   },
   finance: {
     name: "财务", category: "家庭财务", description: "家庭收支与票据",
-    logo: logo("finance"), illustration: scene("idea-16"), character: "pig",
+    logo: logo("finance"), illustration: scene("idea-16"), character: "mother",
   },
   items: {
     name: "物品管理", category: "日常生活", description: "日常物品的收纳与整理",
-    logo: logo("items"), illustration: scene("idea-42"), character: "bee",
+    logo: logo("items"), illustration: scene("idea-42"), character: "child",
   },
   assets: {
     name: "资产", category: "家庭资料", description: "房产、车位等家庭资产及权属资料",
-    logo: logo("assets"), illustration: scene("home-assets"), character: "croc",
+    logo: logo("assets"), illustration: scene("home-assets"), character: "father",
   },
   meals: {
     name: "餐食", category: "日常生活", description: "家庭食谱与备餐安排",
-    logo: logo("meals"), illustration: scene("idea-34"), character: "frog",
+    logo: logo("meals"), illustration: scene("idea-34"), character: "mother",
   },
   lifeMap: {
     name: "人生地图", category: "关系与成长", description: "长期目标与阶段计划",
-    logo: logo("life-map"), illustration: scene("idea-69"), character: "turtle",
+    logo: logo("life-map"), illustration: scene("idea-69"), character: "child",
   },
   pets: {
     name: "宠物", category: "日常生活", description: "宠物照护与交接",
-    logo: logo("pets"), illustration: scene("idea-7"), character: "dog",
+    logo: logo("pets"), illustration: scene("idea-7"), character: "child",
   },
   photos: {
     name: "照片", category: "关系与成长", description: "家庭照片与相册",
-    logo: logo("photos"), illustration: scene("idea-57"), character: "bird",
+    logo: logo("photos"), illustration: scene("idea-57"), character: "family",
   },
 } satisfies Record<string, AppDetails>;
 

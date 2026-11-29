@@ -1,121 +1,88 @@
-/* Coordinates follow the objects on each cover. The logo and links stay in front. */
-.app-art .app-character,
-.app-art .app-coin-drop {
+/* Each figure sits with an object on the cover; the product stays in the foreground. */
+.app-art .app-character {
   position: absolute;
   z-index: 1;
-  width: clamp(35px, 18%, 68px);
+  display: block;
+  width: clamp(30px, 14%, 52px);
   height: auto;
-  max-height: 29%;
+  max-height: 28%;
   object-fit: contain;
-  pointer-events: none;
+  object-position: center bottom;
+  transform-origin: 50% 93%;
   user-select: none;
-  transform-origin: 50% 85%;
+  pointer-events: none;
 }
-.app-character[data-character="kangaroo"] {
-  left: 8%; bottom: 9%;
-  --gesture: character-hop; --beat: 0s;
+[data-catalog-app="cards"] .wallet-art .app-character {
+  /* Tuck the lower part of Dad's body behind the wallet's front pocket. */
+  z-index: 2;
+  right: 4px;
+  bottom: 111px;
+  width: 47px;
+  height: 57px;
+  max-height: none;
+  --family-x: 2px;
+  --family-lean: 4deg;
+  --family-delay: -23s;
 }
-.app-character[data-character="care"] {
-  left: 7%; bottom: 11%;
-  width: clamp(60px, 24%, 86px);
-  --gesture: character-nod; --beat: -15s;
+[data-catalog-app="health"] .app-character {
+  left: 7%;
+  bottom: 9%;
+  width: clamp(60px, 22%, 79px);
+  --family-lean: 3deg;
+  --family-delay: -18s;
 }
-.app-character[data-character="pig"],
-.app-coin-drop {
-  right: 8%; bottom: 9%;
-  --gesture: character-catch; --beat: -9s;
+[data-catalog-app="finance"] .app-character {
+  right: 9%;
+  bottom: 10%;
+  --family-lean: -3deg;
+  --family-delay: -12s;
 }
-/* Share the 210 × 162 pig artwork's box. The real slot on its back
-   hides the lower part of the falling coin. */
-.app-coin-drop { aspect-ratio: 210 / 162; }
-.app-coin-drop::before {
-  content: "";
-  position: absolute;
-  left: 46%; top: 0;
-  width: 23%; aspect-ratio: 1;
-  box-sizing: border-box;
-  border-radius: 50%;
-  border: 1.5px solid #55422c;
-  background: #f5c04d;
-  box-shadow: inset 2px 0 #ffda7d;
-  opacity: 0;
+[data-catalog-app="items"] .app-character {
+  right: 5%;
+  bottom: 13%;
+  --family-x: -2px;
+  --family-lean: -3deg;
+  --family-delay: -4s;
 }
-.app-character[data-character="bee"] {
-  right: 11%; top: 20%;
-  width: clamp(29px, 14%, 47px);
-  --gesture: character-flight; --beat: -5s;
+[data-catalog-app="assets"] .app-character {
+  left: 7%;
+  bottom: 10%;
+  --family-lean: 3deg;
+  --family-delay: -20.5s;
 }
-.app-character[data-character="croc"] {
-  left: 8%; bottom: 11%;
-  width: clamp(47px, 24%, 85px);
-  --gesture: character-peek; --beat: -17s;
+[data-catalog-app="meals"] .app-character {
+  left: 7%;
+  bottom: 17%;
+  --family-lean: 4deg;
+  --family-delay: -14.5s;
 }
-.app-character[data-character="frog"] {
-  left: 7%; bottom: 19%;
-  --gesture: character-nod; --beat: -11s;
+[data-catalog-app="lifeMap"] .app-character {
+  left: 10%;
+  bottom: 8%;
+  --family-x: 2px;
+  --family-lean: 3deg;
+  --family-delay: -7s;
 }
-.app-character[data-character="turtle"] {
-  left: 10%; bottom: 8%;
-  --gesture: character-step; --beat: -3s;
+[data-catalog-app="pets"] .app-character {
+  left: 8%;
+  bottom: 12%;
+  --family-lean: 4deg;
+  --family-delay: -10s;
 }
-.app-character[data-character="dog"] {
-  left: 7%; bottom: 12%;
-  --gesture: character-nudge; --beat: -13s;
+[data-catalog-app="photos"] .app-character {
+  /* The family portrait belongs inside the photograph on the right album page. */
+  left: 59%;
+  bottom: 49%;
+  width: clamp(30px, 17%, 65px);
+  max-height: 21%;
+  transform: rotate(-8deg);
 }
-.app-character[data-character="bird"] {
-  right: 10%; top: 12%;
-  --gesture: character-land; --beat: -7s;
-}
-
-/* The nine gestures take turns. Each companion rests for most of its 19s loop. */
 @media (prefers-reduced-motion: no-preference) {
-  .app-art .app-character {
-    animation: var(--gesture) 19s ease-in-out var(--beat) infinite;
+  [data-catalog-app]:not([data-catalog-app="photos"]) .app-character {
+    animation: family-lean 25s ease-in-out var(--family-delay) infinite;
   }
-  .app-coin-drop::before { animation: character-coin 19s ease-in var(--beat) infinite; }
 }
-@keyframes character-coin {
-  0%, 1% { opacity: 0; transform: translateY(-165%) scaleX(.78); }
-  2%, 3% { opacity: 1; transform: translateY(-150%) scaleX(.85); }
-  6% { opacity: 1; transform: translateY(48%) scaleX(1); }
-  7%, 100% { opacity: 0; transform: translateY(52%); }
-}
-@keyframes character-catch {
-  0%, 5%, 11%, 100% { transform: none; }
-  7% { transform: translateY(1px) scale(1.03, .96); }
-}
-@keyframes character-hop {
-  0%, 11%, 100% { transform: none; }
-  2% { transform: translateY(1px) scale(1.03, .96); }
-  5% { transform: translate(3px, -5px) rotate(-3deg); }
-  8% { transform: translateX(2px) scale(1.02, .97); }
-}
-@keyframes character-nod {
-  0%, 10%, 100% { transform: none; }
-  4%, 6% { transform: translateY(2px) rotate(5deg); }
-}
-@keyframes character-nudge {
-  0%, 10%, 100% { transform: none; }
-  3%, 7% { transform: translate(2px, 1px) rotate(4deg); }
-  5% { transform: translateX(1px); }
-}
-@keyframes character-flight {
-  0%, 11%, 100% { transform: none; }
-  3% { transform: translate(-3px, -5px) rotate(-8deg); }
-  7% { transform: translate(-7px, -1px) rotate(3deg); }
-}
-@keyframes character-peek {
-  0%, 10%, 100% { transform: none; }
-  4%, 6% { transform: translateX(6px) rotate(-3deg); }
-}
-@keyframes character-step {
-  0%, 12%, 100% { transform: none; }
-  3% { transform: translate(2px, -2px) rotate(-3deg); }
-  6% { transform: translateX(4px); }
-  8% { transform: translate(2px, -1px) rotate(2deg); }
-}
-@keyframes character-land {
-  0%, 11%, 100% { transform: none; }
-  4% { transform: translate(3px, -6px) rotate(6deg); }
-  8% { transform: translateY(1px) rotate(-2deg); }
+@keyframes family-lean {
+  0%, 7%, 100% { transform: none; }
+  3%, 4% { transform: translate(var(--family-x, 0px), -1px) rotate(var(--family-lean)); }
 }
