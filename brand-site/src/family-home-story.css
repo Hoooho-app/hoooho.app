@@ -80,10 +80,10 @@
 }
 .agenda-scene [data-kind="passport"] { --accent: #eec583; --mark: #965c2e; --tint: #faf1df; }
 .agenda-scene [data-kind="visit"] { --accent: #b2d9b6; --mark: #437854; --tint: #e9f3e7; }
-.agenda-scene [data-kind="school"] { --accent: #aacbe5; --mark: #497494; --tint: #e7eff7; }
-.agenda-scene [data-kind="play"] { --accent: #d5bce4; --mark: #78518a; --tint: #f4eaf7; }
+.agenda-scene [data-kind="parking"] { --accent: #aacbe5; --mark: #497494; --tint: #e7eff7; }
+.agenda-scene [data-kind="dinner"] { --accent: #d5bce4; --mark: #78518a; --tint: #f4eaf7; }
 .agenda-scene [data-kind="pet"] { --accent: #edc3bb; --mark: #965e55; --tint: #f8eae5; }
-.agenda-scene [data-kind="gift"] { --accent: #e5b178; --mark: #a35a30; --tint: #fbecdc; }
+.agenda-scene [data-kind="bills"] { --accent: #e5b178; --mark: #a35a30; --tint: #fbecdc; }
 .agenda-sources {
   z-index: 1;
   width: 100%;
@@ -143,7 +143,7 @@
   filter: drop-shadow(0 5px 4px #1128203d);
   transition: transform 520ms cubic-bezier(.2,.8,.24,1.3), filter 500ms;
 }
-.agenda-app-icon svg { width: 92%; height: 92%; overflow: visible; filter: drop-shadow(0 1.5px 1px #30463636); }
+.agenda-app-icon img { display: block; width: 100%; height: 100%; border-radius: inherit; }
 .agenda-source[data-active="true"] .agenda-app-icon {
   transform: translateY(-3px) rotate(-4deg) scale(1.07);
   filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 36%, transparent))

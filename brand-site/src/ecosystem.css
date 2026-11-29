@@ -46,46 +46,28 @@
 .ecosystem-directory details[open] > summary > .ecosystem-mark::after {
   transform: rotate(0);
 }
-.ecosystem-groups {
+.ecosystem-apps {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  column-gap: clamp(1rem, 5vw, 5rem);
-  margin-block: 0.35rem 1.3rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0 0 1.3rem;
+  padding: 0;
+  list-style: none;
+  gap: 0 clamp(1rem, 3vw, 3.5rem);
 }
-.ecosystem-group {
+.ecosystem-apps li {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .95rem .1rem;
   border-top: 1px solid #d6d9ca;
 }
-.ecosystem-group summary {
-  padding: 0.55rem 0.2rem;
-  font-size: 0.93rem;
+.ecosystem-apps img { border-radius: 24%; flex: none; }
+.ecosystem-apps strong, .ecosystem-apps a { color: #354532; font-size: 1rem; font-weight: 600; }
+.ecosystem-apps a { text-decoration: underline; text-underline-offset: .18em; }
+.ecosystem-apps p { margin: .15rem 0 0; color: #58634e; font-size: .9rem; line-height: 1.5; }
+@media (max-width: 800px) {
+  .ecosystem-apps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.ecosystem-count {
-  margin-inline-start: auto;
-  font-size: 0.81rem;
-  color: #626d57;
-}
-.ecosystem-group .ecosystem-mark {
-  width: 0.65rem;
-  height: 0.65rem;
-}
-.ecosystem-group ul {
-  margin: 0 0 1rem 0.2rem;
-  padding: 0.15rem 0 0.15rem 0.95rem;
-  list-style: none;
-  border-left: 2px solid #c5cbb7;
-  color: #58634e;
-  font-size: 0.875rem;
-  line-height: 1.85;
-}
-.ecosystem-group li + li {
-  margin-top: 0.2rem;
-}
-.ecosystem-group a {
-  color: #40543b;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-@media (max-width: 700px) {
-  .ecosystem-groups { grid-template-columns: 1fr; }
+@media (max-width: 540px) {
+  .ecosystem-apps { grid-template-columns: 1fr; }
 }

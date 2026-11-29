@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Ecosystem from "./Ecosystem";
 import FamilyHomeStory from "./FamilyHomeStory";
 import { FamilyDates, WalletDates } from "./FamilyDates";
-import { projectIdeas } from "./project-ideas";
+import { familyApps, products } from "./family-apps";
 
 type IconName =
   | "arrow"
@@ -128,57 +128,7 @@ function Brand({ cards = false }: { cards?: boolean }) {
 }
 
 const walletAssets = "/family-site/card-assets";
-const productAssets = "/family-site/make-media";
 
-type Product = {
-  id: "cards" | "health" | "moments" | number;
-  name: string;
-  category: string;
-  description: string;
-  english?: string;
-  detail?: string;
-  icon?: IconName;
-  image?: string;
-  href?: string;
-  className?: string;
-};
-
-const products: Product[] = [
-  {
-    id: "cards",
-    href: "/id-cards",
-    name: "护护证件卡包",
-    english: "Hoooho Cards",
-    category: "家庭资料",
-    description: "按家人整理身份证、护照和银行卡。",
-    detail: "办事时取用副本，出行前检查有效期。",
-    icon: "wallet",
-    image: `${walletAssets}/wallet-icon.webp`,
-    className: "sage",
-  },
-  {
-    id: "health",
-    name: "护护记录",
-    english: "Hoooho Records",
-    category: "健康照护",
-    description: "记下孩子的症状、用药和后续变化。",
-    detail: "就医前，把经过整理成医生能看的记录。",
-    icon: "heart",
-    image: `${productAssets}/records-icon.webp`,
-    className: "peach",
-  },
-  {
-    id: "moments",
-    name: "护护陪玩",
-    english: "Hoooho Play",
-    category: "亲子陪伴",
-    description: "用家里现有的材料，挑一个适龄玩法。",
-    detail: "跟着步骤和安全提示，一起动手玩。",
-    icon: "flower",
-    className: "butter",
-  },
-  ...projectIdeas,
-];
 const allProducts = "全部 App";
 const categories = [allProducts, ...new Set(products.map(product => product.category))];
 
@@ -220,7 +170,7 @@ function HealthArt() {
       <div className="health-book">
         <div className="book-spine" />
         <span className="book-eyebrow">HOOOHO RECORDS</span>
-        <img className="book-app-mark" src={`${productAssets}/records-icon.webp`} width="512" height="512" alt="" />
+        <img className="book-app-mark" src={familyApps.health.logo} width="512" height="512" alt="" />
         <span className="book-title">儿童健康<br />记录手册</span>
         <span className="book-brand">hoooho.</span>
       </div>
@@ -230,23 +180,6 @@ function HealthArt() {
         <i /><i />
       </div>
       <div className="health-ball" />
-    </div>
-  );
-}
-
-function MomentsArt() {
-  return (
-    <div className="moments-art" aria-hidden="true">
-      <div className="moment-photo photo-back" />
-      <div className="moment-photo photo-front">
-        <div className="moment-picture play-picture">
-          <img src={`${productAssets}/play-scene.webp`} width="370" height="181" alt="" />
-        </div>
-        <span>软球快递站</span>
-        <small>HOOOHO PLAY</small>
-      </div>
-      <div className="moment-flower"><BrandMark /><div /></div>
-      <span className="moment-sticker">亲子<br />玩法卡</span>
     </div>
   );
 }
@@ -315,7 +248,7 @@ function Header({ detail = false }: { detail?: boolean }) {
           <a href="/">护护品牌首页</a>
         </> : <>
           <a href="/id-cards">护护证件卡包</a>
-          <a href="/#ecosystem">家庭产品方向</a>
+          <a href="/#ecosystem">家庭 App 功能清单</a>
         </>}
       </nav>}
     </header>
@@ -440,34 +373,26 @@ function AppCollection({ filter, setFilter }: { filter: string; setFilter: (cate
       <div className="app-grid" aria-live="polite">
         {visible.map((product) => {
           const ArtFrame = product.href ? "a" : "div";
+          const theme = product.id === "cards" ? "sage" : product.id === "health" ? "peach" : "idea-card";
           return (
-            <article className={`app-card ${product.className ?? "idea-card"} ${product.href ? "app-available" : "app-upcoming"}`} key={product.id}>
+            <article className={`app-card ${theme} ${product.href ? "app-available" : "app-upcoming"}`} key={product.id} data-catalog-app={product.id}>
               <ArtFrame
                 className={product.href ? "app-art app-art-link" : "app-art"}
                 href={product.href}
                 aria-label={product.href ? `了解${product.name}` : undefined}
               >
                 <div className="art-topline">
-                  {product.icon && <span className="app-icon">
-                    {product.image ? (
-                      <img className="product-icon-image" src={product.image} alt="" width="40" height="40" />
-                    ) : <Icon name={product.icon} size={22} />}
-                  </span>}
+                  <span className="app-icon">
+                    <img className="product-icon-image" src={product.logo} alt="" width="44" height="44" loading="lazy" decoding="async" />
+                  </span>
                   <span className={`status-label ${product.href ? "status-live" : ""}`}>
                     <i />
                     {product.href ? "产品介绍" : "Coming Soon"}
                   </span>
                 </div>
-                {typeof product.id === "number" ? (
-                  <img className="idea-illustration" src={`/family-site/project-art/idea-${product.id}.webp`}
-                    alt="" loading="lazy" decoding="async" />
-                ) : product.id === "cards" ? (
-                  <WalletArt />
-                ) : product.id === "health" ? (
-                  <HealthArt />
-                ) : (
-                  <MomentsArt />
-                )}
+                {product.illustration ? (
+                  <img className="idea-illustration" src={product.illustration} alt="" loading="lazy" decoding="async" />
+                ) : product.id === "cards" ? <WalletArt /> : <HealthArt />}
                 <span className="art-category">{product.category}</span>
               </ArtFrame>
               <div className="app-card-content">
@@ -667,7 +592,7 @@ function Footer({ cards }: { cards: boolean }) {
               <div>
                 <span>旗下产品</span>
                 <a href="/id-cards">护护证件卡包</a>
-                <a href="/#ecosystem">家庭产品方向</a>
+                <a href="/#ecosystem">家庭 App 功能清单</a>
               </div>
             </>}
           </nav>
@@ -855,7 +780,7 @@ function ProductPage() {
           <div className="product-hero-copy">
             <div className="product-name">
               <span className="app-icon">
-                <img className="product-icon-image" src={`${walletAssets}/wallet-icon.webp`} width="40" height="40" alt="" />
+                <img className="product-icon-image" src={familyApps.cards.logo} width="40" height="40" alt="" />
               </span>
               <span>
                 护护证件卡包<small>HOOOHO CARDS</small>
@@ -924,7 +849,7 @@ function BrandHome() {
   return (
     <main>
       <Hero />
-      <FamilyHomeStory products={products} onSelectCategory={value => setCategory(value ?? allProducts)} />
+      <FamilyHomeStory onShowAllApps={() => setCategory(allProducts)} />
       <AppCollection filter={category} setFilter={setCategory} />
       <Values />
       <FamilyDates />

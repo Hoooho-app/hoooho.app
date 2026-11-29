@@ -1,107 +1,21 @@
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import MonthAgenda from "./MonthAgenda";
 import FamilyRhythm from "./FamilyRhythm";
 import AppBundleArt from "./AppBundleArt";
+import { familyApps } from "./family-apps";
 import "./family-home-story.css";
 
-const tasks = [
-  { id: "passport", source: "护护证件卡包", sheet: "护照换证", day: 26, name: "女儿护照换证", owner: "妈妈" },
-  { id: "visit", source: "护护记录", sheet: "复诊预约", day: 12, name: "带女儿去复诊", owner: "爸爸" },
-  { id: "school", source: "家庭日程", sheet: "幼儿园接送", day: 18, name: "去幼儿园接女儿", owner: "爸爸" },
-  { id: "play", source: "护护陪玩", sheet: "亲子手工", day: 20, name: "陪女儿做一艘纸船", owner: "爸爸" },
-  { id: "pet", source: "宠物交接", sheet: "寄养交接", day: 21, name: "送小猫去寄养", owner: "妈妈" },
-  { id: "gift", source: "人情账本", sheet: "寿宴随礼", day: 28, name: "准备外婆的寿礼", owner: "爸妈" },
-] as const;
+const tasks = ([
+  { id: "passport", app: familyApps.cards, sheet: "护照换证", day: 26, name: "女儿护照换证", owner: "妈妈" },
+  { id: "visit", app: familyApps.health, sheet: "复诊预约", day: 12, name: "带女儿去复诊", owner: "爸爸" },
+  { id: "parking", app: familyApps.assets, sheet: "车位续费", day: 18, name: "续交车位管理费", owner: "爸爸" },
+  { id: "dinner", app: familyApps.meals, sheet: "周末备餐", day: 20, name: "准备周末的食材", owner: "爸爸" },
+  { id: "pet", app: familyApps.pets, sheet: "寄养交接", day: 21, name: "送小猫去寄养", owner: "妈妈" },
+  { id: "bills", app: familyApps.finance, sheet: "月末对账", day: 28, name: "核对本月收支", owner: "爸妈" },
+] as const).map(task => ({ ...task, source: task.app.name }));
 const batches = [tasks.slice(0, 3), tasks.slice(3)];
 const byDate = [...tasks].sort((a, b) => a.day - b.day);
 type TaskId = typeof tasks[number]["id"];
-
-function SourceArtwork({ kind }: { kind: TaskId }) {
-  const id = useId();
-  const tones = {
-    passport: ["#6f9475", "#355d52"],
-    visit: ["#fffdf1", "#e6e2c9"],
-    school: ["#ffcf9a", "#d77c66"],
-    play: ["#f5bc80", "#d1775f"],
-    pet: ["#f9e6ce", "#d4b48e"],
-    gift: ["#da8e82", "#a55668"],
-  }[kind];
-  return (
-    <svg viewBox="0 0 64 64" width="60" height="60" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
-          <stop stopColor={tones[0]} /><stop offset="1" stopColor={tones[1]} />
-        </linearGradient>
-      </defs>
-      {kind === "passport" && <>
-        <g transform="rotate(13 42 31)">
-          <rect x="35" y="10" width="18" height="39" rx="3" fill="#fff4d4" />
-          <path d="M39 16h10m-10 4h7m-7 18h10" stroke="#c5b99d" strokeWidth="2" />
-          <path d="M39 27h10" stroke="#cd8066" strokeWidth="3" />
-        </g>
-        <g transform="rotate(-10 31 34)">
-          <rect x="14" y="12" width="32" height="44" rx="4" fill="#283f35" />
-          <rect x="14" y="10" width="32" height="43" rx="4" fill={`url(#${id})`} />
-          <path d="M18 12v39" stroke="#96b291" opacity=".8" />
-          <g fill="none" stroke="#f4e7b3" strokeWidth="1.4">
-            <circle cx="32" cy="29" r="7" /><ellipse cx="32" cy="29" rx="3.3" ry="7" />
-            <path d="M25 29h14M27 25h10m-10 8h10M27 43h10" />
-          </g>
-        </g>
-      </>}
-      {kind === "visit" && <>
-        <g transform="rotate(7 35 31)">
-          <rect x="17" y="11" width="33" height="43" rx="5" fill="#73978c" />
-          <rect x="19" y="13" width="29" height="39" rx="4" fill="#90afa0" />
-        </g>
-        <g transform="rotate(-7 31 33)">
-          <rect x="13" y="12" width="33" height="43" rx="4" fill="#9aa590" />
-          <rect x="13" y="10" width="33" height="43" rx="4" fill={`url(#${id})`} />
-          <rect x="21" y="7" width="17" height="7" rx="3" fill="#638173" stroke="#456257" />
-          <path d="M18 31h7l3-6 4 12 3-8h6" fill="none" stroke="#c57961" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-          <path d="M20 43h15" stroke="#b4bfaa" strokeWidth="2" strokeLinecap="round" />
-        </g>
-      </>}
-      {kind === "school" && <g transform="rotate(6 32 32)">
-        <rect x="11" y="15" width="43" height="39" rx="5" fill="#899c94" />
-        <rect x="11" y="12" width="43" height="39" rx="5" fill="#fff8e5" />
-        <path d="M16 12h33a5 5 0 0 1 5 5v6H11v-6a5 5 0 0 1 5-5Z" fill={`url(#${id})`} />
-        <path d="M22 9v7m20-7v7" stroke="#53746e" strokeWidth="3.5" strokeLinecap="round" />
-        <path d="M18 30h5m4 0h5m4 0h5m-23 7h5m4 0h5m-14 7h5m4 0h5" stroke="#c9cdb9" strokeWidth="2.5" strokeLinecap="round" />
-        <circle cx="41" cy="39" r="7" fill="#799a83" />
-        <path d="m37.7 39 2.2 2.3 4.3-4.9" fill="none" stroke="#fff9e7" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-      </g>}
-      {kind === "play" && <g strokeLinejoin="round">
-        <path d="m12 38 12-6 13 6v13l-12 6-13-6Z" fill="#608575" />
-        <path d="m12 38 12-6 13 6-12 7Z" fill="#bdd1a0" />
-        <path d="M25 45v12l12-6V38Z" fill="#456c60" />
-        <path d="m32 32 11-5 11 5v15l-11 6-11-6Z" fill="#e5c88c" />
-        <path d="m32 32 11-5 11 5-11 6Z" fill="#fae4ac" />
-        <path d="M43 38v15l11-6V32Z" fill="#ba985a" />
-        <g transform="rotate(-8 32 26)">
-          <path d="m19 32 13-19 14 19Z" fill={`url(#${id})`} />
-          <path d="m32 13 10-4 13 18-9 5Z" fill="#c9825b" />
-          <circle cx="32" cy="26" r="2.2" fill="#fff0c5" />
-        </g>
-      </g>}
-      {kind === "pet" && <g transform="rotate(7 32 33)">
-        <path d="M21 17c1-10 21-10 22 0" fill="none" stroke="#77785d" strokeWidth="3.5" />
-        <rect x="8" y="17" width="48" height="34" rx="8" fill="#7a7b5f" />
-        <rect x="8" y="15" width="48" height="33" rx="8" fill={`url(#${id})`} />
-        <rect x="14" y="19" width="36" height="25" rx="6" fill="#a8b29b" />
-        <path d="M24 29c0-6 1-10 3-9l4 3h4l4-3 1 8c5 9-3 13-9 12-7 0-12-5-7-11Z" fill="#fff3dc" />
-        <path d="M27 31h1m7 0h1m-5 3 1 1 1-1" fill="none" stroke="#67594f" strokeWidth="1.8" strokeLinecap="round" />
-      </g>}
-      {kind === "gift" && <g transform="rotate(-8 32 32)">
-        <rect x="12" y="16" width="40" height="35" rx="4" fill="#875862" />
-        <rect x="12" y="13" width="40" height="35" rx="4" fill={`url(#${id})`} />
-        <path d="m13 17 19 16 19-16M13 46l14-13m24 13L38 33" fill="none" stroke="#f0be9c" strokeWidth="1.4" />
-        <circle cx="32" cy="32" r="6" fill="#eac680" stroke="#c89b62" strokeWidth="1.3" />
-        <path d="m29 32 2 2 4-4" fill="none" stroke="#966848" strokeWidth="1.6" strokeLinecap="round" />
-      </g>}
-    </svg>
-  );
-}
 
 type View = "list" | "month";
 type Beat = {
@@ -243,7 +157,7 @@ function TaskMap() {
         {currentBatch.map(task => (
           <li className="agenda-source" key={task.id} data-kind={task.id} data-day={task.day} data-active={beat.incoming === task.id}>
             <div className="agenda-source-face">
-              <span className="agenda-app-icon"><SourceArtwork kind={task.id} /></span>
+              <span className="agenda-app-icon"><img src={task.app.logo} alt="" width="64" height="64" loading="lazy" decoding="async" /></span>
               <strong>{task.source}</strong>
               <small><time dateTime={`2026-06-${task.day}`}>6/{task.day}</time><span>{task.sheet}</span></small>
             </div>
@@ -321,22 +235,19 @@ function TaskMap() {
   );
 }
 
-type StoryProps = {
-  products: readonly { id: string | number; name: string; image?: string }[];
-  onSelectCategory: (category?: string) => void;
-};
+type StoryProps = { onShowAllApps: () => void };
 
 const membershipEmail = "hoooho.app@gmail.com";
 const membershipContact = "mailto:" + membershipEmail + "?subject=" + encodeURIComponent("咨询开通护护家庭月度订阅");
 
-export default function FamilyHomeStory({ products, onSelectCategory }: StoryProps) {
+export default function FamilyHomeStory({ onShowAllApps }: StoryProps) {
   const subscriptionDialog = useRef<HTMLDialogElement>(null);
   return (
     <div className="manager-stories container">
       <section className="manager-banner manager-overview" id="family-agenda" aria-labelledby="manager-overview-title">
         <div className="manager-copy">
           <h2 id="manager-overview-title">一张总表，<br />生活更有掌控感。</h2>
-          <p>卡包里快到期的护照、记录里的复诊安排、日历里的接送，都按日期汇到这里。哪天办、谁来办，一张表就清楚。</p>
+          <p>卡包里快到期的护照、记录里的复诊安排、名下车位的续费提醒，都按日期汇到这里。哪天办、谁来办，一张表就清楚。</p>
         </div>
         <TaskMap />
       </section>
@@ -344,7 +255,7 @@ export default function FamilyHomeStory({ products, onSelectCategory }: StoryPro
       <section className="manager-banner manager-memory" id="family-rhythm" aria-labelledby="manager-memory-title">
         <div className="manager-copy">
           <h2 id="manager-memory-title">用得越久，<br />越懂你家的节奏。</h2>
-          <p>女儿的奶点和忌口，记在健康记录里。要是又记下一种过敏原，护护餐食会换掉受影响的菜，家庭财务也会重算这一周的菜钱。</p>
+          <p>女儿的奶点和忌口，记在健康记录里。要是又记下一种过敏原，餐食会换掉受影响的菜，财务也会重算这一周的菜钱。</p>
         </div>
         <FamilyRhythm />
       </section>
@@ -364,10 +275,10 @@ export default function FamilyHomeStory({ products, onSelectCategory }: StoryPro
                   dialog.showModal();
                 }
               }}>开启订阅</a>
-            <a className="manager-directory-link" href="#apps" onClick={() => onSelectCategory()}>查看全部 App</a>
+            <a className="manager-directory-link" href="#apps" onClick={onShowAllApps}>查看全部 App</a>
           </div>
         </div>
-        <AppBundleArt products={products} />
+        <AppBundleArt />
         <dialog className="membership-dialog" id="membership-dialog" ref={subscriptionDialog}
           aria-labelledby="membership-dialog-title" aria-describedby="membership-dialog-status">
           <form method="dialog"><button className="membership-dialog-close" aria-label="关闭订阅说明">×</button></form>
