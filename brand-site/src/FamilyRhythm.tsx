@@ -16,7 +16,7 @@ const removedCost = initialPlan.budgetTotal - revisedPlan.budgetTotal;
 const steps = [
   { duration: 1600, label: "记下忌口", text: "女儿的早晚奶点已记好，再补一条过敏记录。" },
   { duration: 1200, label: "核对配料", text: `餐食读到「${healthRecord.allergen}过敏」，开始筛选家常菜。` },
-  { duration: 1050, label: "筛掉花生", text: `${excludedRecipe.name}含${healthRecord.allergen}，移出候选菜。` },
+  { duration: 1050, label: "筛掉花生", text: `${excludedRecipe.name}含${healthRecord.allergen}，在候选清单里划掉。` },
   { duration: 1550, label: "排好七餐", text: `周二、周五吃${shrimpRecipe.name}，七餐合成这份菜单。` },
   { duration: 2350, label: "算好菜钱", text: `按这份菜单，四样食材预计 ${initialPlan.budgetTotal} 元，其中虾占 ${removedCost} 元。` },
   { duration: 1950, label: "新增忌口", text: "菜单和预算都已排好，家人又记下了「虾过敏」。" },

@@ -1,7 +1,11 @@
 import FlowIcon from "./FlowIcon";
-import { healthRecord, initialPlan, revisedPlan } from "./family-flow-data";
+import { initialPlan, revisedPlan } from "./family-flow-data";
 
 const deduction = initialPlan.budgetTotal - revisedPlan.budgetTotal;
+const forecastRows = initialPlan.shoppingList.map(original => ({
+  original,
+  updated: revisedPlan.shoppingList.find(item => item.name === original.name),
+}));
 
 export default function BudgetScene({ phase }: { phase: number }) {
   const revised = phase >= 8;
@@ -17,11 +21,14 @@ export default function BudgetScene({ phase }: { phase: number }) {
         <span className="flow-receipt-short">{phase >= 7 ? "更新" : "已收"} {plan.weekMenu.length} 餐</span>
       </div>
       <ul className="flow-rows">
-        {plan.shoppingList.map(item => {
-          const removed = deducting && item.name === healthRecord.secondAllergen;
+        {forecastRows.map(({ original, updated }) => {
+          const removed = phase >= 7 && !updated;
+          const item = revised && updated ? updated : original;
           const subtotal = item.subtotal + " 元";
           return (
-            <li key={item.name} className="flow-row" data-ingredient={item.name} data-decision={removed ? "removed" : undefined}>
+            <li key={item.name} className="flow-row" data-ingredient={item.name} data-counted={!removed}
+              data-decision={removed ? "removed" : undefined}
+              aria-label={removed ? `${item.name}，${subtotal}，已从新预算中划去` : undefined}>
               <FlowIcon name="yuan" />
               <span className="flow-row-main">
                 <b>{removed ? <s>{item.name}</s> : item.name}</b>
