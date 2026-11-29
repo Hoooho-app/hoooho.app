@@ -1,0 +1,43 @@
+.wallet-doc {
+  --paper: #fffcf7;
+  --text: #51443b;
+  --muted: #715e52;
+  --line: #e4d4c4;
+  --leaf: #8a4226;
+  --link: #974024;
+}
+.doc-hero { background: #fff3e4; }
+.doc-hero h1 {
+  display: flex;
+  align-items: center;
+  gap: clamp(11px, 2vw, 24px);
+}
+.doc-hero h1::after {
+  content: "";
+  width: clamp(41px, 5vw, 68px);
+  aspect-ratio: 1;
+  flex: none;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+.wallet-support-doc .doc-hero h1::after { background-image: url("/family-site/ink/steward.webp"); }
+.wallet-privacy-doc .doc-hero h1::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23463a31' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 9Q16 9 24 4q7 5 16 6l-.6 12c-.6 10-8 16-15 21C15 38 8 31 8 22z' fill='%23fffaf2'/%3E%3Cpath d='M20 23v-3a4 4 0 0 1 8 0v3'/%3E%3Cpath d='m17 22 14 .3.2 9-14 .3z' fill='%23f3954d'/%3E%3Cpath d='M24 26v2'/%3E%3C/svg%3E");
+}
+.doc-top-nav a, .doc-footer-nav a { color: var(--text); }
+.doc-top-nav a:hover, .doc-footer-nav a:hover { color: var(--link); }
+.doc-top-nav [aria-current] { color: var(--link); }
+.doc-footer { background: #fbf0e4; }
+.doc-footer-bottom, .doc-back-top { border-color: var(--line); }
+.doc-back-top:hover { background: #ffe1c1; }
+.contact-card {
+  background: #fff3e4;
+  border-color: #ddc0a7;
+  border-radius: 16px 19px 15px 18px;
+}
+.qa summary::after { color: var(--link); }
+@media print {
+  .doc-hero, .contact-card { background: white; }
+  .doc-hero h1::after { display: none; }
+}

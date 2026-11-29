@@ -1,0 +1,60 @@
+:root {
+  --ink-page: #fcf8f1;
+  --ink-cream: #fffcf6;
+  --ink-wash: #faeddd;
+  --ink-rule: #e5d7c8;
+  --ink-writing: #3c332d;
+  --ink-secondary: #6f6055;
+  --ink-terracotta: #a54524;
+}
+body { background-color: var(--ink-page); }
+.site-header { background-color: var(--ink-page); border-color: var(--ink-rule); }
+.header-cta { color: var(--ink-writing); border-color: #c8b6a5; }
+.header-cta:hover, .header-shortcuts a:hover, .header-shortcuts a:focus-visible {
+  background: var(--ink-wash);
+  border-color: #c8916a;
+}
+.main-nav > a, .hero-description, .manager-download p { color: var(--ink-secondary); }
+.main-nav > a:hover, .main-nav .nav-featured, .manager-name { color: var(--ink-terracotta); }
+.hero h1, .section-heading h2, .app-name-row h3, .value h3,
+.about-copy h2, .principle h3, .faq-heading h2, .faq-item h3 { color: var(--ink-writing); }
+.hero .button-primary, .app-download { background: var(--ink-terracotta); color: #fffdf9; }
+.hero .button-primary:hover, .app-download:hover, .app-download:focus-visible { background: #873719; }
+.manager-still-life img { border-radius: 6% 7% 5% 8% / 7% 6% 8% 5%; }
+.values, .value, .faq-item, .faq-item:first-child { border-color: var(--ink-rule); }
+.value-icon { color: var(--ink-writing); }
+.value p, .app-card-content > p, .app-coming-soon,
+.about-copy > p, .about-copy > .eyebrow, .about-signature, .principle p, .faq-heading > .eyebrow,
+.faq-heading > p, .faq-answer, .footer-main > div > p, .footer-navigation > div > span,
+.footer-navigation a, .footer-navigation button, .footer-bottom { color: var(--ink-secondary); }
+.category-tabs button, .category-tabs button:not(.active, :hover) { color: var(--ink-secondary); }
+.category-tabs button:hover { background: var(--ink-wash); color: var(--ink-terracotta); }
+.category-tabs button.active { color: var(--ink-cream); background: #67412c; }
+.app-card { border-color: var(--ink-rule); background: var(--ink-cream); }
+.app-available:hover { box-shadow: 0 9px 22px #73432314; }
+.app-card .app-art { container-type: size; background-color: #f9f3ee; }
+[data-catalog-app="finance"] .app-art { background-color: #f8f4ec; }
+[data-catalog-app="assets"] .app-art, [data-catalog-app="photos"] .app-art { background-color: #f9f3f0; }
+[data-catalog-app="meals"] .app-art { background-color: #f8f4ee; }
+.art-topline { z-index: 3; }
+.cover-scene {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  aspect-ratio: 3/2;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+@supports (width: 1cqh) {
+  .cover-scene { width: min(100%, 150cqh); }
+}
+.ink-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.app-coming-soon::before { background: #c97849; }
+.about-section { background: #f8ebdc; border-color: var(--ink-rule); }
+.principle, .footer-bottom { border-color: var(--ink-rule); }
+.principle > span, .faq-item button > svg, .back-top { color: var(--ink-terracotta); }
+.faq-decoration { color: #dca177; }
+.site-footer { background: #f8efe4; border-color: var(--ink-rule); }
+.back-top { border-color: #d4b89d; }
+.back-top:hover { background: var(--ink-wash); }

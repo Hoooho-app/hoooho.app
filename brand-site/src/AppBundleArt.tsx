@@ -57,7 +57,7 @@ export default function AppBundleArt() {
             <strong>护护家庭管家</strong>
           </div>
           <span className="bundle-seal"><svg viewBox="0 0 16 16" fill="none">
-            <path d="m3.1 8.1 3.2 3.1 6.6-6.3" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M2.9 8.1q1.6 2 3.5 3.2 3-3.8 6.7-6.7" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
           </svg></span>
         </div>
       </div>

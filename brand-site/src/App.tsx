@@ -31,52 +31,51 @@ function Icon({
   className?: string;
 }) {
   const paths: Record<IconName, ReactNode> = {
-    arrow: <path d="M5 19 19 5M5 5h14v14" />,
-    "arrow-down": <path d="M12 4v16m-6-6 6 6 6-6" />,
+    arrow: <path d="M4.8 18.9C8.6 15 14.8 9.4 19 5.3M8 5.3q5.6-.3 11 0 .2 5.2-.2 10.6" />,
+    "arrow-down": <path d="M11.8 3.8q.4 7.5.2 15.4M5.8 13.4q3.2 3.5 6.2 6.3 3.1-2.8 6.1-6.5" />,
     wallet: (
       <>
-        <path d="M20 8V5a2 2 0 0 0-2-2L5 5a3 3 0 0 0-2 3v11a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H6a2 2 0 0 1-1-3" />
-        <path d="M21 12h-5v5h5m-3-2.5h.01" />
+        <path d="M4.1 8q-.2-2 2.2-2.6l10.9-2.1q1.9-.4 2 1.5l.2 2.7M4 8q2.9.3 14.2-.4 2.2-.1 2.4 1.9l.3 8.4q.1 2.1-2.1 2.2l-12.2.4q-2.7 0-2.8-2.5L3.6 9q0-.7.5-1Z" />
+        <path d="M20.7 11.2l-4.4.2q-1.4.1-1.3 2l.1 1.2q.1 1.2 1.5 1.3l4.2-.1" fill="#ffd0ae" />
+        <circle cx="17.7" cy="13.6" r=".6" fill="currentColor" stroke="none" />
       </>
     ),
-    heart: (
-      <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" />
-    ),
+    heart: <path d="M12.1 20.4C9.2 18.4 3 13.6 3 8.7c0-5 5.5-6.4 8.8-1.5 2.6-5.6 9.2-4.5 9.3.8.1 4-4.2 9-9 12.4Z" />,
     flower: (
       <>
-        <path d="M12 9c-7-11-15 1-5 4-12 5-1 14 4 5 3 11 15 3 7-4 11-3 3-15-6-5Z" />
-        <circle cx="12" cy="13" r="2.5" />
+        <path d="M9.3 7.8c-.6-6.4 7.7-6.3 7-.2 5.4-2.5 8.1 5.4 1.5 7 3.3 5.7-4.4 9-7.1 3-4 5-10-1.2-4.6-5.1C.7 9.1 4.8 4.1 9.3 7.8Z" />
+        <circle cx="12.3" cy="12.2" r="2.2" fill="#f5a36e" />
       </>
     ),
     shield: (
       <>
-        <path d="m12 3 9 4v5c0 5-9 10-9 10S3 17 3 12V7l9-4Z" />
-        <path d="m8 12 3 3 5-6" />
+        <path d="M12.3 2.9c2.7 2 5.2 3 8 3.8.3 7-1.2 10.6-8.1 14.4-5.4-2.7-8.4-6.6-8.5-13.8 3.3-.8 6.1-2.3 8.6-4.4Z" />
+        <path d="m8 12.1 2.9 2.8q2.7-2.6 5.2-5.8" stroke="#c65b32" />
       </>
     ),
     people: (
       <>
-        <circle cx="9" cy="7" r="3" />
-        <path d="M3 21v-3a6 6 0 0 1 12 0v3m0-17a3 3 0 0 1 0 6m3 4a5 5 0 0 1 3 5v2" />
+        <path d="M3.2 20q-.5-3.6-.2-8.1c.3-5.5 2.7-8.2 6.1-7.9 3.6.3 5 3.6 4.9 7.6M11.9 20c-.2-2.7-.3-4.1.1-6.7.6-3.3 2.2-5.1 4.7-5 3.2.3 4.4 3.3 4.2 7.4L21 19.5" />
+        <path d="M6.9 10h.08m3.1-.2h.08m4.7 4.1h.08m2.6 0h.08" strokeWidth="1.7" />
       </>
     ),
     leaf: (
       <>
-        <path d="M20 3C6 2 1 7 4 14c3 8 16 6 16-11Z" />
-        <path d="M4 21c0-6 7-11 11-13" />
+        <path d="M20.4 3.3C11.7 2.6 3.6 6 3.6 12.4c0 3.6 2.9 6 6.4 5.7 6.7-.4 10.3-8.4 10.4-14.8Z" />
+        <path d="M3.5 21.2c1.8-3.9 6-9.4 11.2-12.6" />
       </>
     ),
-    plus: <path d="M12 5v14M5 12h14" />,
-    close: <path d="m6 6 12 12M6 18 18 6" />,
-    menu: <path d="M4 7h16M4 12h16M4 17h16" />,
-    check: <path d="m5 12 4 4L19 6" />,
+    plus: <path d="M11.8 4.9q.5 6.7.2 14.1M5 12.2q6.4-.5 14 .1" />,
+    close: <path d="M5.8 6q5.7 5.5 12.2 12M5.9 18.2Q12 11 18.1 5.9" />,
+    menu: <path d="M4 6.5q7.2-.5 16 .1M4 12q8.3.4 15.1-.3M4.2 17.7q7.6-.4 15.7.1" />,
+    check: <path d="M4.6 12.5q2.5 2.9 4.7 4.5 5.3-5.7 10.1-10.5" />,
     search: (
       <>
-        <circle cx="10.5" cy="10.5" r="6.5" />
-        <path d="m16 16 5 5" />
+        <path d="M16.8 10.1c.3 3.8-2.1 6.9-5.9 7.2-3.8.2-6.8-2.3-7-6.1-.4-3.5 1.8-6.7 5.8-7.1 3.9-.4 6.9 2.1 7.1 6Z" />
+        <path d="M15.5 16q2.3 2.4 5.4 4.9" />
       </>
     ),
-    chevron: <path d="m9 5 7 7-7 7" />,
+    chevron: <path d="M8.6 4.9q3.7 3.5 7.1 7.2-3 3.3-6.9 7" />,
   };
   return (
     <svg
@@ -86,7 +85,7 @@ function Icon({
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.6"
+      strokeWidth="1.75"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -132,49 +131,13 @@ const walletAssets = "/family-site/card-assets";
 const allProducts = "全部 App";
 const categories = [allProducts, ...new Set(products.map(product => product.category))];
 
-function WalletArt({ large = false, children }: { large?: boolean; children?: ReactNode }) {
-  if (large) {
-    return (
-      <div className="wallet-screen-art">
-        <div className="wallet-screen-frame">
-          <img src={`${walletAssets}/feature-family.webp`} width="320" height="695"
-            alt="卡包的家庭成员视图：按人切换，在出行分类下查看护照和通行证。" />
-        </div>
-      </div>
-    );
-  }
+function WalletArt() {
   return (
-    <div className="wallet-art" aria-hidden="true">
-      <div className="wallet-document doc-back">
-        <div className="passport-emblem"><Icon name="flower" size={26} /></div>
+    <div className="wallet-screen-art">
+      <div className="wallet-screen-frame">
+        <img src={`${walletAssets}/feature-family.webp`} width="320" height="695"
+          alt="卡包的家庭成员视图：按人切换，在出行分类下查看护照和通行证。" />
       </div>
-      <div className="wallet-document doc-front">
-        <div className="document-lines"><i /><i /><i /></div>
-        <div className="portrait"><i /></div>
-      </div>
-      {children}
-      <div className="wallet-body">
-        <div className="wallet-stitch" />
-        <span className="wallet-wordmark">护护<br />证件卡包</span>
-        <div className="wallet-tab"><span /></div>
-      </div>
-    </div>
-  );
-}
-
-function HealthArt() {
-  return (
-    <div className="health-art" aria-hidden="true">
-      <div className="health-book">
-        <div className="book-spine" />
-        <img className="book-app-mark" src={familyApps.health.logo} width="512" height="512" alt="" />
-        <span className="book-title">儿童健康<br />记录手册</span>
-      </div>
-      <div className="health-note records-note">
-        <Icon name="heart" size={24} />
-        <i /><i />
-      </div>
-      <div className="health-ball" />
     </div>
   );
 }
@@ -255,7 +218,7 @@ function Hero() {
     <section className="hero container" aria-labelledby="hero-title">
       <div className="hero-copy">
         <p className="manager-name">
-          <img className="manager-steward" src="/family-site/ivory/steward.webp" width="58" height="58" alt="戴单片眼镜和礼帽的胡子管家" />
+          <img className="manager-steward" src="/family-site/ink/steward.webp" width="58" height="58" alt="戴单片眼镜和礼帽的胡子管家" />
           护护家庭管家
         </p>
         <h1 id="hero-title">
@@ -276,11 +239,11 @@ function Hero() {
       </div>
       <div className="manager-still-life">
         <img
-          src="/family-site/make-media/everyday-care.webp"
-          width="1280"
-          height="1024"
-          alt="陶土色的小屋围着一家三口的木偶，旁边摆着绿植。"
-          fetchPriority="high"
+          src="/family-site/ink/hero.webp"
+          width="1000"
+          height="800"
+          alt="戴橙色发夹的妈妈和小胡子爸爸陪女儿在台灯旁翻看家庭日历。"
+          loading="eager"
         />
       </div>
     </section>
@@ -340,7 +303,7 @@ function AppCollection({ filter, setFilter }: { filter: string; setFilter: (cate
           const theme = product.id === "cards" ? "sage" : product.id === "health" ? "peach" : "idea-card";
           const character = (
             <img className="app-character" data-character={product.character}
-              src={`/family-site/ivory/${product.character}.webp`}
+              src={`/family-site/ink/${product.character}.webp`}
               width="72" height="72" alt="" loading="lazy" decoding="async" />
           );
           return (
@@ -355,12 +318,13 @@ function AppCollection({ filter, setFilter }: { filter: string; setFilter: (cate
                     <img className="product-icon-image" src={product.logo} alt="" width="50" height="50" loading="lazy" decoding="async" />
                   </span>
                 </div>
-                {product.id === "cards" ? <WalletArt>{character}</WalletArt> : <>
-                  {product.illustration ? (
-                    <img className="idea-illustration" src={product.illustration} alt="" loading="lazy" decoding="async" />
-                  ) : <HealthArt />}
+                <div className="cover-scene" aria-hidden="true">
+                  <img className="ink-cover" src={product.illustration} width="510" height="340" alt="" loading="lazy" decoding="async" />
                   {character}
-                </>}
+                  {product.id === "cards" && (
+                    <img className="ink-cover pocket-edge" src={product.illustration} width="510" height="340" alt="" loading="lazy" decoding="async" />
+                  )}
+                </div>
               </ArtFrame>
               <div className="app-card-content">
                 <div className="app-name-row">
@@ -778,7 +742,7 @@ function ProductPage() {
               </span>
               <BrandMark />
             </div>
-            <WalletArt large />
+            <WalletArt />
             <span className="product-art-bottom">卡包界面 · 家庭成员与证件分类</span>
           </div>
         </div>
