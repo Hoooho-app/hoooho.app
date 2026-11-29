@@ -338,7 +338,7 @@ export default function FamilyHomeStory({ products, onSelectCategory }: StoryPro
       <section className="manager-banner manager-memory" id="family-rhythm" aria-labelledby="manager-memory-title">
         <div className="manager-copy">
           <h2 id="manager-memory-title">用得越久，<br />越懂你家的节奏。</h2>
-          <p>每天照常喂，就不用天天重记。看医生时，平时的喂养节奏能直接带进情况单。记过的过敏原，会跟到餐食安排里。每周常吃的食材，还能帮你算出下周该留多少菜钱。</p>
+          <p>平时照常喂，只记有变化的那天。等到带孩子看医生、给全家排菜单、算下周的菜钱，之前的记录都用得上。</p>
         </div>
         <FamilyRhythm />
       </section>
