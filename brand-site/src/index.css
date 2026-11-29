@@ -227,6 +227,45 @@
 .hero-copy {
   padding-bottom: 4px;
 }
+.manager-name {
+  margin-bottom: clamp(15px, 1.6vw, 24px);
+  font-size: 15px;
+  letter-spacing: .08em;
+  font-weight: 650;
+  color: #4b624d;
+}
+.manager-portrait {
+  width: min(100%, 460px);
+  justify-self: center;
+}
+.manager-portrait img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: scaleX(-1);
+  mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent),
+    linear-gradient(to bottom, transparent, black 7%, black 96%, transparent);
+  mask-composite: intersect;
+}
+.manager-download summary {
+  cursor: pointer;
+  list-style: none;
+  width: fit-content;
+}
+.manager-download summary::-webkit-details-marker { display: none; }
+.manager-download summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.manager-download[open] summary svg { transform: rotate(180deg); }
+.manager-download p {
+  margin-top: 13px;
+  color: #485343;
+  line-height: 1.7;
+  font-size: 13px;
+}
+.manager-download a { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 580px) {
+  .manager-portrait { width: min(82%, 300px); }
+  .manager-name { font-size: 13px; }
+}
 .hero-copy > .eyebrow {
   margin-bottom: 24px;
 }
@@ -434,7 +473,7 @@
 }
 .apps-section {
   padding-top: 56px;
-  padding-bottom: 0;
+  padding-bottom: clamp(34px, 4vw, 56px);
   scroll-margin-top: 24px;
 }
 .section-heading {
@@ -453,19 +492,6 @@
   font-weight: 550;
   margin-top: 13px;
   line-height: 1.4;
-}
-.section-side-note {
-  font-size: 11px;
-  color: #747a6b;
-  text-align: right;
-  line-height: 1.9;
-  letter-spacing: 0.3px;
-  padding-bottom: 3px;
-}
-.section-side-note > span {
-  display: block;
-  color: #a1a294;
-  font-size: 10px;
 }
 .collection-toolbar {
   display: flex;
@@ -506,21 +532,14 @@
   font-size: 8px;
   opacity: 0.6;
 }
-.collection-count {
-  display: flex;
-  flex: none;
-  gap: 8px;
-  align-items: center;
-  font-size: 9px;
-  color: #96998a;
-  letter-spacing: 0.5px;
-}
 .app-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
 }
 .app-card {
+  display: flex;
+  flex-direction: column;
   border: 1px solid #e5e5da;
   border-radius: 17px;
   overflow: hidden;
@@ -537,14 +556,12 @@
 .app-upcoming .health-art, .app-upcoming .idea-illustration {
   filter: saturate(0.48) contrast(0.96);
 }
-.app-upcoming .status-label {
-  color: #656759;
-}
 .app-art-link {
   display: block;
   cursor: pointer;
 }
 .app-art {
+  flex: none;
   height: 258px;
   position: relative;
   overflow: hidden;
@@ -557,15 +574,6 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-.idea-card .status-label,
-.idea-card .art-category {
-  color: #555b4f;
-  background: #fffef5eb;
-}
-.idea-card .art-category {
-  padding: 3px 8px;
-  border-radius: 30px;
 }
 .sage .app-art,
 .sage.product-hero-art {
@@ -600,8 +608,8 @@
   box-shadow: inset 0 0 0 1px #ffffff28;
 }
 .app-card .app-icon {
-  width: 44px;
-  height: 44px;
+  width: 50px;
+  height: 50px;
   border-radius: 24%;
   background: none;
   box-shadow: 0 0 0 1px #fff8, 0 2px 5px #352c2926;
@@ -629,29 +637,11 @@
   border-radius: 50%;
   background: #b2a987;
 }
-.status-live {
-  color: #6f7d59;
-  border-color: #83957128;
-}
-.status-live i {
-  background: #7b8d62;
-}
-.art-category {
-  position: absolute;
-  bottom: 17px;
-  left: 21px;
-  font-size: 9px;
-  letter-spacing: 1px;
-  color: #8e9780;
-}
-.peach .art-category {
-  color: #ae8e7c;
-}
-.butter .art-category {
-  color: #a59a69;
-}
 .app-card-content {
-  padding: 23px 23px 22px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 23px 23px 20px;
 }
 .app-name-row {
   display: flex;
@@ -664,42 +654,45 @@
   letter-spacing: -0.4px;
   font-weight: 600;
 }
-.app-name-row > span {
-  color: #a1a496;
-  font-size: 10px;
-}
 .app-card-content > p {
   color: #858c7a;
   font-size: 12px;
   line-height: 1.95;
   margin-top: 11px;
 }
-.app-text-link {
-  font-size: 11px;
+.app-card-footer {
+  margin-top: auto;
+  padding-top: 16px;
+}
+.app-coming-soon {
   display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding-top: 18px;
-  margin-top: 14px;
-  border-top: 1px solid #ebebe2;
-  color: #626c58;
-  text-align: left;
+  gap: 7px;
+  color: #666f60;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
 }
-.app-text-link svg {
-  transition: transform 0.2s;
+.app-coming-soon::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #95a28b;
 }
-.app-text-link:hover svg {
-  transform: translate(2px, -2px);
-}
-.collection-bottom {
-  display: flex;
+.app-download {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 8px;
-  padding-block: 27px 57px;
-  color: #979b8a;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: #2d4b39;
+  color: #fffef9;
+  font-size: 14px;
+  font-weight: 600;
 }
+.app-download:hover, .app-download:focus-visible { background: #20392b; }
 .small-dot {
   width: 4px;
   height: 4px;
@@ -707,16 +700,6 @@
   display: inline-block;
   background: #99a084;
   flex-shrink: 0;
-}
-.collection-bottom p {
-  font-size: 10px;
-  letter-spacing: 0.3px;
-}
-.collection-bottom > svg {
-  width: 15px;
-  height: 15px;
-  color: #b1b7a2;
-  margin-left: 2px;
 }
 
 /* Tactile little objects give each member of the product family its own character. */
@@ -763,15 +746,6 @@
   letter-spacing: -0.4px;
   line-height: 1.25;
 }
-.wallet-logo {
-  position: absolute;
-  bottom: 18px;
-  left: 23px;
-  color: #d7dfc5;
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.4px;
-}
 .wallet-tab {
   position: absolute;
   width: 51px;
@@ -814,10 +788,6 @@
   color: #e8d3a3;
   padding: 13px 14px;
 }
-.doc-back > span {
-  font-size: 7px;
-  letter-spacing: 2px;
-}
 .passport-emblem {
   position: absolute;
   right: 17px;
@@ -832,10 +802,6 @@
   padding: 13px 14px;
   color: #8b9779;
   z-index: 2;
-}
-.doc-front > span {
-  font-size: 6px;
-  letter-spacing: 1px;
 }
 .portrait {
   position: absolute;
@@ -930,11 +896,6 @@
   background: #a76d5633;
   box-shadow: 1px 0 #ffffff1a;
 }
-.book-eyebrow {
-  display: block;
-  font-size: 6px;
-  letter-spacing: 1.5px;
-}
 .health-book > svg {
   position: absolute;
   top: 41px;
@@ -952,12 +913,6 @@
   line-height: 1.5;
   letter-spacing: 1px;
 }
-.book-brand {
-  position: absolute;
-  bottom: 13px;
-  left: 21px;
-  font-size: 8px;
-}
 .health-note {
   position: absolute;
   right: 0;
@@ -970,18 +925,6 @@
   transform: rotate(6deg);
   padding: 13px 11px;
   color: #b5917d;
-}
-.health-note > span {
-  font-size: 7px;
-  vertical-align: middle;
-}
-.health-note .note-dot {
-  display: inline-block;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: #a4ad87;
-  margin-right: 5px;
 }
 .health-note svg {
   display: block;
@@ -2204,9 +2147,6 @@
   .app-name-row h3 {
     font-size: 16px;
   }
-  .app-name-row > span {
-    font-size: 8px;
-  }
   .about-inner {
     gap: 70px;
   }
@@ -2395,12 +2335,6 @@
   .section-heading h2 {
     font-size: 26px;
   }
-  .section-side-note {
-    font-size: 9px;
-  }
-  .section-side-note > span {
-    font-size: 8px;
-  }
   .app-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 13px;
@@ -2436,11 +2370,6 @@
     scale: 0.73;
     top: 53%;
   }
-  .art-category {
-    font-size: 8px;
-    bottom: 12px;
-    left: 14px;
-  }
   .app-card-content {
     padding: 17px 14px 14px;
   }
@@ -2451,18 +2380,9 @@
   .app-name-row h3 {
     font-size: 16px;
   }
-  .app-name-row > span {
-    font-size: 8px;
-  }
   .app-card-content > p {
     font-size: 13px;
     letter-spacing: 0;
-  }
-  .app-text-link {
-    min-height: 44px;
-    font-size: 13px;
-    padding-block: 8px;
-    margin-top: 12px;
   }
   .collection-toolbar {
     margin-top: 25px;
@@ -2472,16 +2392,6 @@
     min-height: 44px;
     font-size: 12px;
     padding: 8px 13px;
-  }
-  .collection-count {
-    font-size: 8px;
-    gap: 5px;
-  }
-  .collection-bottom {
-    padding-bottom: 44px;
-  }
-  .collection-bottom p {
-    font-size: 9px;
   }
   .about-inner {
     padding-block: 55px;
@@ -2823,9 +2733,6 @@
     margin-top: 12px;
     letter-spacing: -0.8px;
   }
-  .section-side-note {
-    display: none;
-  }
   .collection-toolbar {
     margin-top: 23px;
     margin-bottom: 20px;
@@ -2844,9 +2751,6 @@
   }
   .category-tabs button > span {
     font-size: 10px;
-  }
-  .collection-count {
-    display: none;
   }
   .app-grid {
     gap: 14px;
@@ -2892,11 +2796,6 @@
     scale: 1.05;
     top: 53%;
   }
-  .art-category {
-    font-size: 9px;
-    left: 22px;
-    bottom: 17px;
-  }
   .app-card-content {
     padding: 23px 24px 21px;
   }
@@ -2908,9 +2807,6 @@
   .app-name-row h3 {
     font-size: 18px;
   }
-  .app-name-row > span {
-    font-size: 9px;
-  }
   .app-card-content > p {
     color: #626c58;
     line-height: 1.65;
@@ -2919,28 +2815,12 @@
   .idea-card .art-topline {
     inset: 8px 8px auto;
   }
-  .idea-card .art-category {
-    bottom: 8px;
-    left: 8px;
-  }
   .idea-card .app-card-content {
     padding: 12px;
   }
   .idea-card .app-name-row h3 {
     font-size: 15px;
     line-height: 1.45;
-  }
-  .collection-bottom {
-    padding-block: 25px 37px;
-    gap: 6px;
-  }
-  .collection-bottom p {
-    font-size: 8px;
-    letter-spacing: 0;
-  }
-  .collection-bottom > svg {
-    width: 12px;
-    height: 12px;
   }
   .about-inner {
     grid-template-columns: 1fr;

@@ -240,6 +240,14 @@ type StoryProps = { onShowAllApps: () => void };
 const membershipEmail = "hoooho.app@gmail.com";
 const membershipContact = "mailto:" + membershipEmail + "?subject=" + encodeURIComponent("咨询开通护护家庭月度订阅");
 
+function MonthlyPrice({ compact = false }: { compact?: boolean }) {
+  return (
+    <p className={compact ? "membership-price membership-dialog-price" : "membership-price"} aria-label="每月 8 元 8 角">
+      <span className="membership-currency">¥</span><strong>8<span className="membership-fraction">.8</span></strong><span className="membership-period">/月</span>
+    </p>
+  );
+}
+
 export default function FamilyHomeStory({ onShowAllApps }: StoryProps) {
   const subscriptionDialog = useRef<HTMLDialogElement>(null);
   return (
@@ -264,7 +272,7 @@ export default function FamilyHomeStory({ onShowAllApps }: StoryProps) {
         <div className="manager-copy membership-copy">
           <span className="membership-plan">家庭月度订阅</span>
           <h2 id="manager-membership-title"><span>一个账户，</span><span>全家通用。</span></h2>
-          <p className="membership-price" aria-label="每月 8 元 8 角"><span className="membership-currency">¥</span><strong>8.80</strong><span className="membership-period">/月</span></p>
+          <MonthlyPrice />
           <p className="membership-desc">从证件、健康到餐食和账本，都装进护护家庭管家。旗下 App 共用一份月费。</p>
           <div className="membership-actions">
             <a className="membership-subscribe" href={membershipContact} aria-haspopup="dialog" aria-controls="membership-dialog"
@@ -284,7 +292,7 @@ export default function FamilyHomeStory({ onShowAllApps }: StoryProps) {
           <form method="dialog"><button className="membership-dialog-close" aria-label="关闭订阅说明">×</button></form>
           <img className="membership-dialog-mark" src="/family-site/make-media/brand-mark.svg" alt="" width="38" height="38" loading="lazy" />
           <h3 id="membership-dialog-title">家庭月度订阅</h3>
-          <p className="membership-dialog-price">¥8.80/月</p>
+          <MonthlyPrice compact />
           <p className="membership-dialog-text" id="membership-dialog-status">家庭统一订阅尚未开放在线付款。想了解开通进度，可以直接联系护护。</p>
           <a className="membership-subscribe" href={membershipContact}>邮件咨询开通</a>
           <p className="membership-dialog-email">{membershipEmail}</p>

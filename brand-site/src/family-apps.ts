@@ -4,9 +4,8 @@ type AppDetails = {
   description: string;
   logo: string;
   illustration?: string;
-  english?: string;
-  detail?: string;
   href?: string;
+  downloadUrl?: string;
 };
 
 const logo = (name: string) => `/family-site/app-logos/${name}.svg`;
@@ -16,13 +15,11 @@ const scene = (name: string) => `/family-site/project-art/${name}.webp`;
 export const familyApps = {
   cards: {
     name: "证件卡包", category: "家庭资料", description: "证件资料、有效期与换证",
-    logo: "/family-site/card-assets/wallet-icon.webp", href: "/id-cards", english: "Hoooho Cards",
-    detail: "按家人整理证件，查有效期，准备换证。",
+    logo: "/family-site/card-assets/wallet-icon.webp", href: "/id-cards",
   },
   health: {
     name: "健康记录", category: "健康照护", description: "健康观察与就医记录",
-    logo: "/family-site/make-media/records-icon.webp", english: "Hoooho Records",
-    detail: "记下症状、用药和变化，就医时一起回看。",
+    logo: "/family-site/make-media/records-icon.webp",
   },
   finance: {
     name: "财务", category: "家庭财务", description: "家庭收支与票据",
