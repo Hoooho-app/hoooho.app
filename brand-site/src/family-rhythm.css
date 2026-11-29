@@ -145,20 +145,25 @@
 .flow-row[data-decision="matched"] { border-radius: 5px; background: #fff2d9; }
 .flow-row[data-decision="replaced"] { border-radius: 5px; background: #dfedda; }
 .flow-row[data-decision="removed"] { color: #785947; background: #f6ede4; border-radius: 5px; }
-.flow-row[data-decision="removed"] s {
+.flow-row s {
+  color: #785947;
   text-decoration: line-through;
   text-decoration-color: #a64c34;
-  text-decoration-thickness: 2px;
+  text-decoration-thickness: 1.5px;
 }
+.flow-sheet .flow-peanut-candidate { margin-block-end: 5px; }
 .flow-week {
   position: relative;
   padding: 6px 9px 5px;
-  border: 1.5px solid var(--selection);
+  border: 1.5px solid transparent;
   border-radius: 9px;
-  background: var(--selection-fill);
   isolation: isolate;
 }
-.flow-week::after {
+.flow-week[data-selected="true"] {
+  border-color: var(--selection);
+  background: var(--selection-fill);
+}
+.flow-week[data-selected="true"]::after {
   content: "";
   position: absolute;
   inset: -2px;
@@ -166,6 +171,18 @@
   border-radius: inherit;
   border: 2px solid var(--selection);
 }
+.flow-week[data-selected="false"] :is(.flow-week-head,.flow-row-value) { color: var(--flow-muted); }
+.flow-week[data-selected="false"] .flow-row:not(:last-child) { border-bottom-color: var(--app-rule); }
+.flow-week [data-slot="二五"] .flow-row-main {
+  display: grid;
+  align-content: start;
+  grid-template-rows: minmax(1.35em,auto) minmax(1.35em,auto);
+  line-height: 1.35;
+}
+.flow-original-dish, .flow-replacement-name { justify-self: start; }
+.flow-original-dish .flow-keyword { padding-inline: 0; }
+.flow-week .flow-row-value { min-height: 1.5em; align-content: center; }
+.flow-replacement-name { font-weight: 650; color: #285e41; }
 .flow-week-head {
   display: flex;
   align-items: center;
@@ -237,19 +254,18 @@
   .care-flow:is([data-phase="1"],[data-phase="6"]) .flow-keyword[data-highlight="true"] {
     animation: focus-keyword .54s ease-out backwards;
   }
-  .care-flow:is([data-phase="2"],[data-phase="6"],[data-phase="7"]) [data-decision="removed"] s {
-    position: relative;
-    display: inline-block;
+  /* Each retained <s> draws once. Cloning the decoration also crosses every line of a wrapped name. */
+  .flow-row s {
     text-decoration-color: transparent;
+    background: linear-gradient(#a64c34,#a64c34) left 52% / 100% 1.5px no-repeat;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    animation: focus-exclude .4s cubic-bezier(.22,.64,.34,1) both;
   }
-  .care-flow:is([data-phase="2"],[data-phase="6"],[data-phase="7"]) [data-decision="removed"] s::after {
-    content: "";
-    position: absolute;
-    inset: 50% 0 auto;
-    height: 2px;
-    background: #a64c34;
-    transform-origin: left;
-    animation: focus-exclude .43s cubic-bezier(.22,.64,.34,1) .08s both;
+  .care-flow .flow-row s .flow-keyword[data-highlight="true"] {
+    animation: none;
+    background: transparent;
+    box-shadow: none;
   }
   .care-flow[data-phase="4"] .flow-week::after { animation: focus-pass .55s ease-out both; }
   .care-flow[data-phase="3"] .flow-week::after {
@@ -259,7 +275,7 @@
   .care-flow[data-phase="7"] .flow-difference, .care-flow[data-phase="8"] .flow-current {
     animation: focus-receive .4s ease-out both;
   }
-  .care-flow[data-phase="7"] [data-decision="replaced"] :is(.flow-icon,.flow-row-main) {
+  .flow-replacement-name {
     animation: flow-replace .37s cubic-bezier(.18,.7,.28,1) both;
   }
   @keyframes flow-type-ink { from { clip-path: inset(-1px 100% -1px 0); } to { clip-path: inset(-1px 0 -1px 0); } }
@@ -271,7 +287,7 @@
     from { color: inherit; background: transparent; box-shadow: 0 0 0 0 transparent; }
     66% { color: var(--keyword-ink); background: #ffd277; box-shadow: 0 0 0 3px #f2c1758c; }
   }
-  @keyframes focus-exclude { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes focus-exclude { from { background-size: 0% 1.5px; } to { background-size: 100% 1.5px; } }
   @keyframes focus-pass {
     from { box-shadow: inset 0 0 0 0 #98bf8e00; }
     48% { box-shadow: inset -5px 0 0 #7ba779; }
@@ -297,7 +313,7 @@
 .flow-week-head { justify-content: flex-start; padding: 1px 1px 4px; }
 .flow-week-head > strong { margin-inline-start: auto; white-space: nowrap; }
 .flow-week-head b { font-weight: 650; }
-.flow-days { display: flex; }
+.flow-days { display: flex; align-items: center; }
 .flow-receipt {
   width: fit-content;
   max-width: 100%;
@@ -459,7 +475,7 @@
 @container family-flow (max-width: 390px) {
   .flow-card { padding-inline: 4px; }
   .flow-app-head { min-height: 66px; }
-  .flow-app-body { min-height: 345px; padding-top: 10px; }
+  .flow-app-body { min-height: 355px; padding-top: 10px; }
   .flow-scene-title { font-size: 13px; }
   .flow-row { gap: 2px 3px; min-height: 48px; }
   .flow-row > .flow-icon { width: 17px; height: 17px; }
@@ -469,6 +485,7 @@
   .flow-week .flow-row { min-height: 48px; }
   .flow-day { margin-inline-start: 0; margin-inline-end: 1px; }
   .flow-meal-ai, .flow-receipt { flex-direction: column; justify-content: center; align-items: start; align-content: start; }
+  .flow-meal-ai { min-height: 58px; }
   .flow-receipt { min-height: 44px; margin-block: 4px 9px; }
   .flow-receipt > span { flex: none; }
   .flow-caption-strip { min-height: 78px; padding: 9px 10px; }
