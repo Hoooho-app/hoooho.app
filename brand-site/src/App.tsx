@@ -255,7 +255,7 @@ function Hero() {
     <section className="hero container" aria-labelledby="hero-title">
       <div className="hero-copy">
         <p className="manager-name">
-          <img className="manager-steward" src="/family-site/household/steward.webp" width="58" height="58" alt="戴单片眼镜和礼帽的胡子管家" />
+          <img className="manager-steward" src="/family-site/ivory/steward.webp" width="58" height="58" alt="戴单片眼镜和礼帽的胡子管家" />
           护护家庭管家
         </p>
         <h1 id="hero-title">
@@ -340,7 +340,7 @@ function AppCollection({ filter, setFilter }: { filter: string; setFilter: (cate
           const theme = product.id === "cards" ? "sage" : product.id === "health" ? "peach" : "idea-card";
           const character = (
             <img className="app-character" data-character={product.character}
-              src={`/family-site/household/${product.character}.webp`}
+              src={`/family-site/ivory/${product.character}.webp`}
               width="72" height="72" alt="" loading="lazy" decoding="async" />
           );
           return (
