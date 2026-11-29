@@ -1,10 +1,11 @@
 import { useState } from "react";
+import { familyApps } from "./family-apps";
 
 const samples = [
   {
     id: "passport",
     title: "证件到期",
-    product: "护护证件卡包",
+    product: familyApps.cards.name,
     group: "本月 · 未定日",
     source: "女儿的护照",
     sourceLabel: "有效期",
@@ -16,7 +17,7 @@ const samples = [
   {
     id: "follow-up",
     title: "复诊待办",
-    product: "护护记录",
+    product: familyApps.health.name,
     group: "6 月 18 日",
     source: "家长已创建的复诊待办",
     sourceLabel: "待办日期",

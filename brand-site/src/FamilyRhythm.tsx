@@ -2,14 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import FeedingScene from "./FeedingScene";
 import MealsScene from "./MealsScene";
 import BudgetScene from "./BudgetScene";
+import { familyApps } from "./family-apps";
 import "./family-rhythm.css";
 
 import { excludedRecipe, healthRecord, initialPlan, revisedPlan, replacementRecipe, shrimpRecipe } from "./family-flow-data";
 
 const apps = [
-  { id: "health", name: "护护健康记录", number: "01", Component: FeedingScene },
-  { id: "meals", name: "护护餐食", number: "02", Component: MealsScene },
-  { id: "finance", name: "家庭财务", number: "03", Component: BudgetScene },
+  { id: "health", number: "01", Component: FeedingScene },
+  { id: "meals", number: "02", Component: MealsScene },
+  { id: "finance", number: "03", Component: BudgetScene },
 ] as const;
 
 const removedCost = initialPlan.budgetTotal - revisedPlan.budgetTotal;
@@ -79,7 +80,7 @@ export default function FamilyRhythm() {
     <figure className="care-flow" ref={surface} aria-label="健康记录、餐食与财务的跨 App 联动示例"
       data-phase={phase} data-hydrated={reduced !== null} data-motion={reduced !== false ? "static" : playing ? "running" : "paused"}>
       <div className="flow-track">
-        {apps.map(({ id, name, number, Component }) => {
+        {apps.map(({ id, number, Component }) => {
           const generated = id === "health" || phase >= (id === "meals" ? 1 : 4);
           const active = id === "health" ? [0, 1, 5, 6].includes(phase)
             : id === "meals" ? [1, 2, 3, 6, 7].includes(phase) : [4, 7, 8].includes(phase);
@@ -87,7 +88,7 @@ export default function FamilyRhythm() {
             <section key={id} className="flow-card" data-app={id} data-generated={generated} data-active={active} aria-labelledby={`flow-app-${id}`}>
               <div className="flow-app-head">
                 <span className="flow-app-no" aria-hidden="true">{number}</span>
-                <h3 id={`flow-app-${id}`}>{name}</h3>
+                <h3 id={`flow-app-${id}`}>{familyApps[id].name}</h3>
               </div>
               <div className="flow-app-body">{generated && <Component phase={phase} />}</div>
             </section>

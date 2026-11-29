@@ -534,7 +534,7 @@
   transform: translateY(-5px);
   box-shadow: 0 12px 30px #35432c09;
 }
-.app-upcoming .app-art {
+.app-upcoming .health-art, .app-upcoming .idea-illustration {
   filter: saturate(0.48) contrast(0.96);
 }
 .app-upcoming .status-label {
@@ -557,9 +557,6 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-.idea-card .art-topline {
-  justify-content: flex-end;
 }
 .idea-card .status-label,
 .idea-card .art-category {
@@ -601,6 +598,13 @@
   border-radius: 11px;
   color: #fffdf2;
   box-shadow: inset 0 0 0 1px #ffffff28;
+}
+.app-card .app-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 24%;
+  background: none;
+  box-shadow: 0 0 0 1px #fff8, 0 2px 5px #352c2926;
 }
 .peach .app-icon {
   background: #ce846e;
