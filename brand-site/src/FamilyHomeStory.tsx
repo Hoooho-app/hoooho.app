@@ -1,124 +1,235 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import "./family-home-story.css";
 
 const tasks = [
-  { id: "passport", source: "护护证件卡包", sheet: "证件有效期", day: 26, name: "女儿护照换证", owner: "妈妈" },
-  { id: "visit", source: "护护记录", sheet: "复诊安排", day: 12, name: "带女儿去复诊", owner: "爸爸" },
-  { id: "school", source: "家庭日程", sheet: "接送安排", day: 18, name: "去幼儿园接女儿", owner: "爸爸" },
-];
+  { id: "passport", source: "护护证件卡包", sheet: "护照换证", day: 26, name: "女儿护照换证", owner: "妈妈" },
+  { id: "visit", source: "护护记录", sheet: "复诊预约", day: 12, name: "带女儿去复诊", owner: "爸爸" },
+  { id: "school", source: "家庭日程", sheet: "幼儿园接送", day: 18, name: "去幼儿园接女儿", owner: "爸爸" },
+] as const;
 const byDate = [...tasks].sort((a, b) => a.day - b.day);
+type TaskId = typeof tasks[number]["id"];
+
+function SourceArtwork({ kind }: { kind: TaskId }) {
+  const id = useId();
+  const tones = {
+    passport: ["#6f9475", "#355d52"],
+    visit: ["#fffdf1", "#e6e2c9"],
+    school: ["#ffcf9a", "#d77c66"],
+  }[kind];
+  return (
+    <svg viewBox="0 0 64 64" width="60" height="60" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
+          <stop stopColor={tones[0]} /><stop offset="1" stopColor={tones[1]} />
+        </linearGradient>
+      </defs>
+      {kind === "passport" && <>
+        <g transform="rotate(13 42 31)">
+          <rect x="35" y="10" width="18" height="39" rx="3" fill="#fff4d4" />
+          <path d="M39 16h10m-10 4h7m-7 18h10" stroke="#c5b99d" strokeWidth="2" />
+          <path d="M39 27h10" stroke="#cd8066" strokeWidth="3" />
+        </g>
+        <g transform="rotate(-10 31 34)">
+          <rect x="14" y="12" width="32" height="44" rx="4" fill="#283f35" />
+          <rect x="14" y="10" width="32" height="43" rx="4" fill={`url(#${id})`} />
+          <path d="M18 12v39" stroke="#96b291" opacity=".8" />
+          <g fill="none" stroke="#f4e7b3" strokeWidth="1.4">
+            <circle cx="32" cy="29" r="7" /><ellipse cx="32" cy="29" rx="3.3" ry="7" />
+            <path d="M25 29h14M27 25h10m-10 8h10M27 43h10" />
+          </g>
+        </g>
+      </>}
+      {kind === "visit" && <>
+        <g transform="rotate(7 35 31)">
+          <rect x="17" y="11" width="33" height="43" rx="5" fill="#73978c" />
+          <rect x="19" y="13" width="29" height="39" rx="4" fill="#90afa0" />
+        </g>
+        <g transform="rotate(-7 31 33)">
+          <rect x="13" y="12" width="33" height="43" rx="4" fill="#9aa590" />
+          <rect x="13" y="10" width="33" height="43" rx="4" fill={`url(#${id})`} />
+          <rect x="21" y="7" width="17" height="7" rx="3" fill="#638173" stroke="#456257" />
+          <path d="M18 31h7l3-6 4 12 3-8h6" fill="none" stroke="#c57961" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+          <path d="M20 43h15" stroke="#b4bfaa" strokeWidth="2" strokeLinecap="round" />
+        </g>
+      </>}
+      {kind === "school" && <g transform="rotate(6 32 32)">
+        <rect x="11" y="15" width="43" height="39" rx="5" fill="#899c94" />
+        <rect x="11" y="12" width="43" height="39" rx="5" fill="#fff8e5" />
+        <path d="M16 12h33a5 5 0 0 1 5 5v6H11v-6a5 5 0 0 1 5-5Z" fill={`url(#${id})`} />
+        <path d="M22 9v7m20-7v7" stroke="#53746e" strokeWidth="3.5" strokeLinecap="round" />
+        <path d="M18 30h5m4 0h5m4 0h5m-23 7h5m4 0h5m-14 7h5m4 0h5" stroke="#c9cdb9" strokeWidth="2.5" strokeLinecap="round" />
+        <circle cx="41" cy="39" r="7" fill="#799a83" />
+        <path d="m37.7 39 2.2 2.3 4.3-4.9" fill="none" stroke="#fff9e7" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      </g>}
+    </svg>
+  );
+}
+
+type Beat = {
+  phase: "rest" | "gather" | "arrive" | "plan" | "complete" | "next" | "turn";
+  duration: number;
+  received: number;
+  incoming?: TaskId;
+  firstDone?: boolean;
+};
+const still: Beat = { phase: "rest", duration: 0, received: 3 };
+const sequence: Beat[] = [
+  { phase: "gather", duration: 700, received: 0 },
+  { phase: "arrive", duration: 1250, received: 0, incoming: "passport" },
+  { phase: "arrive", duration: 400, received: 1 },
+  { phase: "arrive", duration: 1250, received: 1, incoming: "visit" },
+  { phase: "arrive", duration: 400, received: 2 },
+  { phase: "arrive", duration: 1250, received: 2, incoming: "school" },
+  { phase: "plan", duration: 1900, received: 3 },
+  { phase: "complete", duration: 1300, received: 3, firstDone: true },
+  { phase: "next", duration: 2600, received: 3, firstDone: true },
+  { phase: "turn", duration: 600, received: 3, firstDone: true },
+];
 
 function TaskMap() {
-  const diagram = useRef<HTMLDivElement>(null);
-  const animations = useRef<Animation[]>([]);
-  const [done, setDone] = useState<string[]>([]);
-  const next = byDate.find(task => !done.includes(task.id));
-
-  const stop = useCallback(() => {
-    animations.current.forEach(animation => animation.cancel());
-    animations.current = [];
-  }, []);
-
-  const play = useCallback(() => {
-    stop();
-    const board = diagram.current;
-    if (!board || !board.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const bounds = board.getBoundingClientRect();
-
-    // Use the rendered rows as endpoints so the same transfer works top-down on a phone.
-    tasks.forEach((task, i) => {
-      const source = board.querySelector<HTMLElement>(`[data-source="${task.id}"]`);
-      const target = board.querySelector<HTMLElement>(`[data-target="${task.id}"]`);
-      const slip = board.querySelector<HTMLElement>(`[data-slip="${task.id}"]`);
-      if (!source || !target || !slip) return;
-      const position = (element: HTMLElement) => {
-        const rect = element.getBoundingClientRect();
-        const x = rect.left - bounds.left + (rect.width - slip.offsetWidth) / 2;
-        const y = rect.top - bounds.top + (rect.height - slip.offsetHeight) / 2;
-        return `translate(${x}px, ${y}px)`;
-      };
-      const from = position(source);
-      const to = position(target);
-      const delay = 180 + i * 670;
-      const travel = 1060;
-      animations.current.push(
-        slip.animate([
-          { transform: from + " scale(.90)", opacity: 0 },
-          { transform: from, opacity: 1, offset: .15 },
-          { transform: to, opacity: 1, offset: .85 },
-          { transform: to + " scale(.94)", opacity: 0 },
-        ], { delay, duration: travel, easing: "ease-in-out" }),
-        target.animate([
-          { opacity: .18 }, { opacity: .18, offset: .78 }, { opacity: 1 },
-        ], { delay, duration: travel, fill: "backwards" }),
-      );
-    });
-  }, [stop]);
+  const diagram = useRef<HTMLElement>(null);
+  const [paths, setPaths] = useState<{ wire: string; ticket: string }[]>([]);
+  const [step, setStep] = useState<number | null>(null);
+  const [choices, setChoices] = useState<Partial<Record<TaskId, boolean>>>({});
+  const beat = step === null ? still : sequence[step];
+  const received = tasks.slice(0, beat.received);
+  const isDone = (id: TaskId) => choices[id] ?? (id === "visit" && !!beat.firstDone);
+  const pending = received.filter(task => !isDone(task.id));
+  const next = byDate.find(task => pending.includes(task));
 
   useEffect(() => {
     const board = diagram.current;
-    if (!board || !("IntersectionObserver" in window)) return;
-    const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.intersectionRatio >= .45)) {
-        observer.disconnect();
-        play();
-      }
-    }, { threshold: .45 });
-    observer.observe(board);
-    window.addEventListener("resize", stop);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", stop);
-      stop();
+    if (!board) return;
+    const sources = Array.from(board.querySelectorAll<HTMLElement>(".agenda-source"));
+    const planner = board.querySelector(".agenda-planner");
+    if (!planner) return;
+    const measure = () => {
+      const bounds = board.getBoundingClientRect();
+      const target = planner.getBoundingClientRect();
+      const x = Math.round(target.left - bounds.left + target.width / 2);
+      const y = Math.round(target.top - bounds.top);
+      const measured = sources.map(el => {
+        const source = el.getBoundingClientRect();
+        const sx = Math.round(source.left - bounds.left + source.width / 2);
+        const sy = Math.round(source.bottom - bounds.top);
+        const bend = Math.max(0, y - sy) * .68;
+        const wire = `M ${sx} ${sy} C ${sx} ${sy + bend}, ${x} ${y - bend}, ${x} ${y}`;
+        const row = board.querySelector(`.agenda-row[data-kind="${el.dataset.kind}"] .agenda-row-copy`);
+        if (!row) return { wire, ticket: wire };
+        const label = row.getBoundingClientRect();
+        const tx = Math.round(label.left - bounds.left + Math.min(label.width / 2, 56));
+        const ty = Math.round(label.top - bounds.top + label.height / 2);
+        // Leave space for the dated slip at the outer edges of a narrow phone.
+        const start = Math.max(64, Math.min(sx, bounds.width - 64));
+        const ticket = `M ${start} ${sy} C ${start} ${sy + bend}, ${x} ${y - bend}, ${x} ${y}`
+          + ` C ${x} ${y + (ty-y)*.4}, ${tx} ${ty - 24}, ${tx} ${ty}`;
+        return { wire, ticket };
+      });
+      setPaths(old => measured.every((p, index) => p.ticket === old[index]?.ticket) ? old : measured);
     };
-  }, [play, stop]);
+    measure();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", measure);
+      return () => window.removeEventListener("resize", measure);
+    }
+    const observer = new ResizeObserver(measure);
+    [board, planner, ...sources].forEach(el => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const board = diagram.current;
+    if (!board) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let visible = typeof IntersectionObserver === "undefined";
+    let running = false;
+    let timer: number;
+    const play = (index: number) => {
+      setStep(index);
+      timer = window.setTimeout(() => play((index + 1) % sequence.length), sequence[index].duration);
+    };
+    const sync = () => {
+      const shouldRun = visible && !document.hidden && !motion.matches;
+      if (running === shouldRun) return;
+      running = shouldRun;
+      window.clearTimeout(timer);
+      if (running) play(0);
+      else setStep(null);
+    };
+    const observer = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    });
+    observer?.observe(board);
+    motion.addEventListener("change", sync);
+    document.addEventListener("visibilitychange", sync);
+    sync();
+    return () => {
+      window.clearTimeout(timer);
+      observer?.disconnect();
+      motion.removeEventListener("change", sync);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, []);
 
   return (
-    <figure className="manager-merge">
-      <figcaption className="manager-figure-top">
-        <span>跨 App 汇总示例</span>
-        <button type="button" className="manager-replay" onClick={play}>
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8a6 6 0 1 1 .4 5M4 3v5h5" /></svg>
-          重播汇总
-        </button>
-      </figcaption>
-      <div className="merge-board" ref={diagram}>
-        <ul className="merge-inputs" aria-label="三个来源">
-          {tasks.map(task => (
-            <li className="merge-source" data-kind={task.id} key={task.id}>
-              <strong>{task.source}</strong>
-              <small>{task.sheet}</small>
-              <span className="merge-entry" data-source={task.id}>6/{task.day} <span>{task.name}</span></span>
-            </li>
-          ))}
-        </ul>
-        <div className="merge-ledger">
-          <div className="ledger-heading"><strong>全家待办总表</strong><span>6 月</span></div>
-          <ul aria-label="按日期排列的全家待办">
-            {byDate.map(task => {
-              const checked = done.includes(task.id);
-              return (
-                <li data-target={task.id} data-kind={task.id} key={task.id}>
-                  <label className="ledger-task">
-                    <input type="checkbox" checked={checked} onChange={() => setDone(previous => (
-                      previous.includes(task.id) ? previous.filter(id => id !== task.id) : [...previous, task.id]
-                    ))} />
-                    <span>
-                      <small>6 月 {task.day} 日 · {task.owner}</small>
-                      <b>{task.name}</b>
-                    </span>
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="ledger-next" role="status">{next ? `下一件：${next.name}` : "六月的事，都办好了。"}</p>
-        </div>
+    <figure className="agenda-scene" ref={diagram} data-phase={beat.phase} data-step={step ?? "still"}
+      aria-label="证件、复诊和接送按日期汇入家庭待办总表的动画示例">
+      <ul className="agenda-sources" aria-label="事项来源">
         {tasks.map(task => (
-          <span className="merge-slip" data-kind={task.id} data-slip={task.id} aria-hidden="true" key={task.id}>
-            6/{task.day} · {task.name}
-          </span>
+          <li className="agenda-source" key={task.id} data-kind={task.id} data-active={beat.incoming === task.id}>
+            <span className="agenda-app-icon"><SourceArtwork kind={task.id} /></span>
+            <strong>{task.source}</strong>
+            <small><time dateTime={`06-${task.day}`}>6/{task.day}</time><span>{task.sheet}</span></small>
+          </li>
         ))}
+      </ul>
+      <svg className="agenda-wires" aria-hidden="true" focusable="false">
+        {tasks.map((task, i) => paths[i] && (
+          <g key={task.id} data-kind={task.id} data-flying={beat.incoming === task.id}
+            style={{ "--flight-path": `path("${paths[i].wire}")` } as CSSProperties}>
+            <path className="agenda-wire" d={paths[i].wire} fill="none" />
+            <path className="agenda-stream" d={paths[i].wire} pathLength="1" fill="none" />
+            <circle className="agenda-pulse" r="4" data-flying={beat.incoming === task.id} />
+          </g>
+        ))}
+      </svg>
+      {tasks.map((task, i) => paths[i] && (
+        <span className="agenda-ticket" key={task.id} data-kind={task.id} data-flying={beat.incoming === task.id}
+          aria-hidden="true" style={{ "--ticket-path": `path("${paths[i].ticket}")` } as CSSProperties}>
+          6/{task.day} · {task.sheet}
+        </span>
+      ))}
+      <div className="agenda-planner">
+        <header className="agenda-planner-head">
+          <span className="agenda-date-tab">
+            <small>六月</small><b key={next?.day ?? "none"}>{next?.day ?? (received.length ? "✓" : "—")}</b>
+          </span>
+          <div className="agenda-planner-title"><small>家庭日程</small><strong>全家待办总表</strong></div>
+          <span className="agenda-count">{received.length ? `${pending.length} 件待办` : "汇入中"}</span>
+        </header>
+        <ol className="agenda-rows" aria-label="按日期排列的全家待办">
+          {byDate.map(task => {
+            const checked = isDone(task.id);
+            return (
+              <li key={task.id} className="agenda-row" data-kind={task.id} data-arrived={received.includes(task)}
+                data-current={next?.id === task.id} data-done={checked}>
+                <label>
+                  <input type="checkbox" checked={checked} aria-label={`6 月 ${task.day} 日 · ${task.owner} ${task.name}`}
+                    onChange={() => setChoices(previous => ({ ...previous, [task.id]: !checked }))} />
+                  <span className="agenda-tick" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="m4 10 4 4 8-9" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+                  <span className="agenda-row-copy"><b>{task.name}</b><small>6 月 {task.day} 日 · {task.source}</small></span>
+                  <span className="agenda-owner">{task.owner}</span>
+                </label>
+              </li>
+            );
+          })}
+        </ol>
+        <footer className="agenda-next">
+          <span className="agenda-next-dot" aria-hidden="true" />
+          <small>{!pending.length && received.length === 3 ? "已办完" : "下一件"}</small>
+          <strong key={next?.id ?? "none"}>{next?.name ?? (received.length === 3 ? "六月的事，都办好了。" : "正在汇总…")}</strong>
+        </footer>
       </div>
     </figure>
   );
@@ -158,7 +269,7 @@ export default function FamilyHomeStory({ products, onSelectCategory }: StoryPro
   const groups = [...new Set(products.map(product => product.category))];
   return (
     <div className="manager-stories container">
-      <section className="manager-banner manager-overview" aria-labelledby="manager-overview-title">
+      <section className="manager-banner manager-overview" id="family-agenda" aria-labelledby="manager-overview-title">
         <div className="manager-copy">
           <h2 id="manager-overview-title">一张总表，<br />生活更有掌控感。</h2>
           <p>卡包里快到期的护照、记录里的复诊安排、日历里的接送，都按日期汇到这里。哪天办、谁来办，一张表就清楚。</p>
