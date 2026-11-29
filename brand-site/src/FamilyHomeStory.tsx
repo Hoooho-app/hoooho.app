@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import MonthAgenda from "./MonthAgenda";
+import FamilyRhythm from "./FamilyRhythm";
 import "./family-home-story.css";
 
 const tasks = [
@@ -319,33 +320,6 @@ function TaskMap() {
   );
 }
 
-function RoutineExample() {
-  const [confirmed, setConfirmed] = useState(false);
-  return (
-    <figure className="routine-paper">
-      <figcaption className="routine-caption"><strong>四月的接园记录</strong><span>规律分析示例</span></figcaption>
-      <ol className="routine-weeks">
-        {["07", "14", "21"].map(day => (
-          <li key={day}>
-            <span>周三</span>
-            <time dateTime={`2027-04-${day}`}>{day}</time>
-            <small>17:30</small>
-            <b>爸爸接园</b>
-          </li>
-        ))}
-      </ol>
-      <p className="routine-finding">连续三周，都是爸爸在周三傍晚接园。</p>
-      <div className="routine-suggestion">
-        <div aria-live="polite">
-          <small>{confirmed ? "已加入示例日程" : "为下周预填"}</small>
-          <strong>4 月 28 日 · 17:30 爸爸接园</strong>
-        </div>
-        <button type="button" onClick={() => setConfirmed(value => !value)}>{confirmed ? "撤销" : "确认安排"}</button>
-      </div>
-    </figure>
-  );
-}
-
 type ListedApp = { name: string; category: string };
 type StoryProps = { products: readonly ListedApp[]; onSelectCategory: (category?: string) => void };
 
@@ -361,12 +335,12 @@ export default function FamilyHomeStory({ products, onSelectCategory }: StoryPro
         <TaskMap />
       </section>
 
-      <section className="manager-banner manager-memory" aria-labelledby="manager-memory-title">
+      <section className="manager-banner manager-memory" id="family-rhythm" aria-labelledby="manager-memory-title">
         <div className="manager-copy">
           <h2 id="manager-memory-title">用得越久，<br />越懂你家的节奏。</h2>
           <p>接送、作息、出行，一天天连成你家的生活轨迹。连着三个周三都是爸爸接园，到了第四周，管家先填好时间和人选，你确认一下就行。</p>
         </div>
-        <RoutineExample />
+        <FamilyRhythm />
       </section>
 
       <section className="manager-banner manager-membership" aria-labelledby="manager-membership-title">
