@@ -1,33 +1,58 @@
+import FlowIcon, { type FlowIconName } from "./FlowIcon";
 import { excludedRecipe, healthRecord, menuLines, weekMenu } from "./family-flow-data";
+
+const recipeIcons: Record<string, FlowIconName> = {
+  "番茄鸡肉饭": "chicken-rice",
+  "番茄拌饭": "tomato-rice",
+  "鸡肉粥": "porridge",
+};
 
 export default function MealsScene({ phase }: { phase: number }) {
   const { allergen } = healthRecord;
-  const view = phase === 0 ? "source" : phase === 1 ? "filter" : "menu";
-  const scheduled = view === "menu";
-  const title = scheduled ? "全家一周的菜单" : view === "filter" ? "筛掉含花生的菜" : "家里常吃的菜";
-  return <div className="flow-sheet" data-view={view}>
-    <div className="flow-detail" key={view}>
-      <h4>{title}</h4>
-      <p className="flow-caption" data-token="allergy" data-highlight={view === "filter"}>
-        {view === "source" && "餐桌上近三周出现最多的三道菜"}
-        {view === "filter" && <>已移出 <s>{excludedRecipe.name}</s> · 配料含{allergen}</>}
-        {scheduled && <>沿用忌口 · 已移出{excludedRecipe.name}</>}
-      </p>
-      <ul className="flow-entries">
-        {menuLines.map(({ recipe, days }) =>
-          <li key={recipe.name} data-token="menu" data-highlight={phase === 2}>
-            <span>{recipe.name}</span><strong>{scheduled ? "周" + days.join("、") : recipe.timesServed + " 次"}</strong>
+  const keywordActive = phase === 1 || phase === 2;
+  const scheduled = phase >= 3;
+  const mode = ["ready", "extract", "exclude"][phase] ?? "applied";
+  const [beforeKeyword, afterKeyword] = excludedRecipe.name.split(allergen);
+  const candidateName = <>{beforeKeyword}<mark className="flow-keyword" data-highlight={keywordActive}>{allergen}</mark>{afterKeyword}</>;
+  return (
+    <div className="flow-sheet" data-view={scheduled ? "menu" : mode}>
+      <h4 className="flow-scene-title">{scheduled ? "下周吃什么" : "家里的候选菜"}</h4>
+      <div className="flow-meal-ai" data-mode={mode}>
+        <span className="flow-ai-name"><FlowIcon name="spark" />AI<span className="flow-support-only"> 配餐</span></span>
+        <span className="flow-ai-status">
+          {phase === 0 ? "待匹配忌口" : phase === 1 ? <>提取过敏原 <mark className="flow-keyword" data-highlight="true">{allergen}</mark></> :
+            phase === 2 ? <>剔除含<mark className="flow-keyword" data-highlight="true">{allergen}</mark>的菜</> : <>已剔除{excludedRecipe.name}</>}
+        </span>
+      </div>
+      {scheduled ? (
+        <div className="flow-week" data-selected="true" role="group" aria-label="已选整周七餐菜单">
+          <div className="flow-week-head"><FlowIcon name="week" /><b>一周菜单</b><strong>{weekMenu.length} 餐</strong></div>
+          <ul className="flow-rows">
+            {menuLines.map(({ recipe, days }) => (
+              <li key={recipe.name} className="flow-row">
+                <FlowIcon name={recipeIcons[recipe.name]} />
+                <span className="flow-row-main"><b>{recipe.name}</b></span>
+                <span className="flow-row-value flow-days">{days.map(day => <span key={day} className="flow-day" aria-label={"周" + day}>{day}</span>)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <ul className="flow-rows flow-candidates">
+          <li className="flow-row" data-decision={phase === 2 ? "removed" : phase === 1 ? "matched" : "candidate"}>
+            <FlowIcon name="noodles" />
+            <span className="flow-row-main"><b>{phase === 2 ? <s>{candidateName}</s> : candidateName}</b></span>
+            <span className="flow-row-value">{phase === 2 ? "已剔除" : <>配料<span className="flow-support-only">含</span><mark className="flow-keyword" data-highlight={phase === 1}>{allergen}</mark></>}</span>
           </li>
-        )}
-      </ul>
-      <p className="flow-foot">{scheduled
-        ? `共 ${weekMenu.length} 餐，常吃的优先。早晚奶点沿用 ${healthRecord.morning}、${healthRecord.evening}。`
-        : view === "filter" ? "按配料筛选，再按家里吃过的次数排序。" : "家里的菜谱和用餐记录都在这里。"}</p>
+          {menuLines.map(({ recipe }) => (
+            <li key={recipe.name} className="flow-row">
+              <FlowIcon name={recipeIcons[recipe.name]} />
+              <span className="flow-row-main"><b>{recipe.name}</b></span>
+              <span className="flow-row-value"><span className="flow-support-only">近三周 </span>{recipe.timesServed} 次</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
-    <div className="flow-brief">
-      {view === "source" && <><p>常吃的菜</p><strong>{menuLines[0].recipe.name}</strong><p>三周 {menuLines[0].recipe.timesServed} 次</p></>}
-      {view === "filter" && <><p>按忌口筛选</p><strong data-token="allergy" data-highlight="true">移出</strong><p><s>{excludedRecipe.name}</s></p></>}
-      {scheduled && <><p>避开{allergen}</p><strong data-token="menu" data-highlight={phase === 2}>{weekMenu.length} 餐</strong><p>{menuLines[0].recipe.name}<br />等 {menuLines.length} 道菜</p></>}
-    </div>
-  </div>;
+  );
 }
