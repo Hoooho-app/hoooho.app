@@ -132,7 +132,7 @@ const walletAssets = "/family-site/card-assets";
 const allProducts = "全部 App";
 const categories = [allProducts, ...new Set(products.map(product => product.category))];
 
-function WalletArt({ large = false }: { large?: boolean }) {
+function WalletArt({ large = false, children }: { large?: boolean; children?: ReactNode }) {
   if (large) {
     return (
       <div className="wallet-screen-art">
@@ -152,6 +152,7 @@ function WalletArt({ large = false }: { large?: boolean }) {
         <div className="document-lines"><i /><i /><i /></div>
         <div className="portrait"><i /></div>
       </div>
+      {children}
       <div className="wallet-body">
         <div className="wallet-stitch" />
         <span className="wallet-wordmark">护护<br />证件卡包</span>
@@ -254,7 +255,7 @@ function Hero() {
     <section className="hero container" aria-labelledby="hero-title">
       <div className="hero-copy">
         <p className="manager-name">
-          <img className="manager-bear" src="/family-site/characters/bear.webp" width="58" height="58" alt="小熊管家" />
+          <img className="manager-steward" src="/family-site/household/steward.webp" width="58" height="58" alt="戴单片眼镜和礼帽的胡子管家" />
           护护家庭管家
         </p>
         <h1 id="hero-title">
@@ -337,6 +338,11 @@ function AppCollection({ filter, setFilter }: { filter: string; setFilter: (cate
         {visible.map((product) => {
           const ArtFrame = product.href ? "a" : "div";
           const theme = product.id === "cards" ? "sage" : product.id === "health" ? "peach" : "idea-card";
+          const character = (
+            <img className="app-character" data-character={product.character}
+              src={`/family-site/household/${product.character}.webp`}
+              width="72" height="72" alt="" loading="lazy" decoding="async" />
+          );
           return (
             <article className={`app-card ${theme} ${product.href ? "app-available" : "app-upcoming"}`} key={product.id} data-catalog-app={product.id}>
               <ArtFrame
@@ -349,13 +355,12 @@ function AppCollection({ filter, setFilter }: { filter: string; setFilter: (cate
                     <img className="product-icon-image" src={product.logo} alt="" width="50" height="50" loading="lazy" decoding="async" />
                   </span>
                 </div>
-                {product.illustration ? (
-                  <img className="idea-illustration" src={product.illustration} alt="" loading="lazy" decoding="async" />
-                ) : product.id === "cards" ? <WalletArt /> : <HealthArt />}
-                {product.character === "pig" && <span className="app-coin-drop" aria-hidden="true" />}
-                <img className="app-character" data-character={product.character}
-                  src={`/family-site/characters/${product.character}.webp`}
-                  width="72" height="72" alt="" loading="lazy" decoding="async" />
+                {product.id === "cards" ? <WalletArt>{character}</WalletArt> : <>
+                  {product.illustration ? (
+                    <img className="idea-illustration" src={product.illustration} alt="" loading="lazy" decoding="async" />
+                  ) : <HealthArt />}
+                  {character}
+                </>}
               </ArtFrame>
               <div className="app-card-content">
                 <div className="app-name-row">

@@ -237,7 +237,7 @@
   font-weight: 650;
   color: #4b624d;
 }
-.manager-bear {
+.manager-steward {
   width: clamp(44px, 4.5vw, 58px);
   height: auto;
   aspect-ratio: 1;
@@ -245,11 +245,10 @@
   transform-origin: 50% 92%;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .manager-bear { animation: manager-bear-hello 16s 1s ease-in-out infinite; }
-  @keyframes manager-bear-hello {
-    0%, 9%, 100% { transform: rotate(0); }
-    3% { transform: translateY(-2px) rotate(-7deg); }
-    6% { transform: rotate(3deg); }
+  .manager-steward { animation: steward-greeting 30s 2s ease-in-out infinite; }
+  @keyframes steward-greeting {
+    0%, 5%, 100% { transform: none; }
+    2% { transform: translateY(1px) rotate(3deg); }
   }
 }
 .manager-still-life {
