@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import Ecosystem from "./Ecosystem";
+import FamilyHomeStory from "./FamilyHomeStory";
 import { FamilyDates, WalletDates } from "./FamilyDates";
 import { projectIdeas } from "./project-ideas";
 
@@ -318,64 +319,6 @@ function Header({ detail = false }: { detail?: boolean }) {
         </>}
       </nav>}
     </header>
-  );
-}
-
-function Hero() {
-  return (
-    <section className="hero container" aria-labelledby="hero-title">
-      <div className="hero-copy">
-        <div className="eyebrow">
-          <span className="tiny-sun" /> SMALL APPS. BIG CARE.
-        </div>
-        <h1 id="hero-title">
-          把小事做好，
-          <br />
-          <span>把生活过好。</span>
-        </h1>
-        <p className="hero-description">
-          一些简单、贴心的 App，照顾家庭日常的方方面面。
-          <br className="desktop-break" />
-          让琐碎有处安放，让陪伴多一点。
-        </p>
-        <a className="button button-primary" href="/#apps">
-          找到你的那一款
-          <Icon name="arrow" size={17} />
-        </a>
-      </div>
-      <div className="hero-visual">
-        <div className="hero-photo">
-          <img
-            src="/family-site/make-media/everyday-care.webp"
-            alt="陶土色的小屋、相依的家人木偶和绿植，组成温暖的家庭日常静物"
-            fetchPriority="high"
-          />
-        </div>
-        <div className="round-seal">
-          <svg viewBox="0 0 100 100" width="100" height="100" aria-hidden="true">
-            <defs>
-              <path id="seal-circle" d="M50,50m-35,0a35,35 0 1,1 70,0a35,35 0 1,1-70,0" />
-            </defs>
-            <text>
-              <textPath href="#seal-circle" textLength="215" lengthAdjust="spacing">
-                A LITTLE CARE · EVERY DAY ·{" "}
-              </textPath>
-            </text>
-          </svg>
-          <BrandMark />
-        </div>
-        <div className="photo-caption">
-          <span className="caption-icon">
-            <Icon name="heart" size={22} />
-          </span>
-          <div>
-            <strong>在一起，就是好日常。</strong>
-            <span>Made for you. Made for family.</span>
-          </div>
-        </div>
-        <span className="photo-index">01 — THE EVERYDAY COLLECTION</span>
-      </div>
-    </section>
   );
 }
 
@@ -941,7 +884,7 @@ export default function App({ page }: { page: "home" | "cards" }) {
           <ProductPage />
         ) : (
           <main>
-            <Hero />
+            <FamilyHomeStory />
             <Values />
             <AppCollection />
             <FamilyDates />
