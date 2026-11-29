@@ -253,7 +253,10 @@ function Hero() {
   return (
     <section className="hero container" aria-labelledby="hero-title">
       <div className="hero-copy">
-        <p className="manager-name">护护家庭管家</p>
+        <p className="manager-name">
+          <img className="manager-bear" src="/family-site/characters/bear.webp" width="58" height="58" alt="小熊管家" />
+          护护家庭管家
+        </p>
         <h1 id="hero-title">
           把小事做好，
           <br />
@@ -349,6 +352,10 @@ function AppCollection({ filter, setFilter }: { filter: string; setFilter: (cate
                 {product.illustration ? (
                   <img className="idea-illustration" src={product.illustration} alt="" loading="lazy" decoding="async" />
                 ) : product.id === "cards" ? <WalletArt /> : <HealthArt />}
+                {product.character === "pig" && <span className="app-coin-drop" aria-hidden="true" />}
+                <img className="app-character" data-character={product.character}
+                  src={`/family-site/characters/${product.character}.webp`}
+                  width="72" height="72" alt="" loading="lazy" decoding="async" />
               </ArtFrame>
               <div className="app-card-content">
                 <div className="app-name-row">
