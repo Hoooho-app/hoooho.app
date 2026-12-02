@@ -329,6 +329,10 @@ test('a new phone session restores the exact saved snapshot while another accoun
   assert.notEqual(second.credential, first.credential)
   assert.equal((await (await read(second, 'status')).json()).revision, revision)
   assert.equal((await write(second, original, 'none', randomUUID())).status, 409)
+  const correctKey = process.env.CARDS_VAULT_BACKUP_MASTER_KEY
+  process.env.CARDS_VAULT_BACKUP_MASTER_KEY = randomBytes(32).toString('hex')
+  assert.equal((await write(second, original, revision, randomUUID())).status, 503)
+  process.env.CARDS_VAULT_BACKUP_MASTER_KEY = correctKey
   const restored = await read(second, 'snapshot')
   assert.equal(restored.headers.get('x-backup-revision'), revision)
   assert.deepEqual(Buffer.from(await restored.arrayBuffer()), original)

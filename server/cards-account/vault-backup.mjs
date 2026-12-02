@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from 'node:crypto'
+import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes } from 'node:crypto'
 import { access, mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -58,6 +58,13 @@ export async function handleVaultBackup(request, response, action, credential, s
     await mkdir(service.directory, { recursive: true, mode: 0o700 })
     const db = open(service.directory)
     try {
+      // Refuse all backup traffic if the deployment accidentally replaced its escrow key.
+      db.exec('CREATE TABLE IF NOT EXISTS escrow(id INTEGER PRIMARY KEY CHECK (id=1), verifier TEXT NOT NULL)')
+      const verifier = createHmac('sha256', Buffer.from(secret, 'hex')).update('cards-vault-key-check/v1').digest('hex')
+      db.prepare('INSERT INTO escrow VALUES(1, ?) ON CONFLICT(id) DO NOTHING').run(verifier)
+      if (db.prepare('SELECT verifier FROM escrow WHERE id=1').get().verifier !== verifier) {
+        throw new AuthError('云备份密钥暂不可用，已有备份已保留', 503, 'VAULT_KEY_UNAVAILABLE')
+      }
       const meta = db.prepare('SELECT revision FROM backups WHERE account=?').get(account)
       if (statusOnly) {
         sendJson(response, 200, { revision: meta?.revision ?? null, capacity })
