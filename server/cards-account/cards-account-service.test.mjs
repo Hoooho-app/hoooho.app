@@ -1,3 +1,5 @@
+import { createServer } from 'node:http'
+import { randomBytes, randomUUID } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import os from 'node:os'
@@ -282,4 +284,59 @@ test('the Cards HTTP route forwards explicit entry intent and restores the issue
   assert.deepEqual(await call('session', null, session.credential), {
     scope: session.scope, method: session.method, user: session.user
   })
+})
+
+
+test('a new phone session restores the exact saved snapshot while another account and stale uploads are isolated', async t => {
+  const { service, codes, dataDirectory } = await setup(t)
+  const previous = process.env.CARDS_VAULT_BACKUP_MASTER_KEY
+  process.env.CARDS_VAULT_BACKUP_MASTER_KEY = randomBytes(32).toString('hex')
+  t.after(() => {
+    if (previous === undefined) delete process.env.CARDS_VAULT_BACKUP_MASTER_KEY
+    else process.env.CARDS_VAULT_BACKUP_MASTER_KEY = previous
+  })
+  const sendJson = (res, status, payload) => {
+    res.writeHead(status, { 'content-type': 'application/json' })
+    res.end(JSON.stringify(payload))
+  }
+  const server = createServer(async (req, res) => {
+    try { await handleCardsAccount(req, res, req.url, { service, sendJson }) }
+    catch (err) { sendJson(res, err.status ?? 500, { code: err.code }) }
+  })
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => new Promise(resolve => server.close(resolve)))
+  let now = Date.now()
+  async function signIn(phone) {
+    now += 65_000
+    await service.sendCode('phone', phone, 'login', phone, now)
+    return service.login('phone', phone, codes.get(phone), now)
+  }
+  const url = 'http://127.0.0.1:' + server.address().port + cardsAccountPrefix + 'vault/'
+  const read = (session, route) => fetch(url + route, { headers: { authorization: 'Bearer ' + session.credential } })
+  const write = (session, bytes, base, version) => fetch(url + 'snapshot', { method: 'POST', body: bytes, headers: {
+    authorization: 'Bearer ' + session.credential, 'content-type': 'application/octet-stream',
+    'x-backup-base': base, 'x-backup-version': version
+  } })
+  // Binary property list with a synthetic card number and front and back image bytes.
+  const original = Buffer.from('YnBsaXN0MDDRAQJXcmVjb3Jkc6ED0wQFBgcJCltleHRyYUltYWdlc1lpbWFnZURhdGFWbnVtYmVyoQhJdGVzdCBiYWNrSnRlc3QgZnJvbnRfEBJTWU5USEVUSUMtRE9DVU1FTlQICxMVHCgyOTtFUAAAAAAAAAEBAAAAAAAAAAsAAAAAAAAAAAAAAAAAAABl', 'base64')
+  const first = await signIn('13900000001')
+  const revision = randomUUID()
+  assert.equal((await write(first, original, 'none', revision)).status, 200)
+  const database = await readFile(path.join(dataDirectory, 'cards-vault-backups.sqlite'))
+  assert.equal(database.includes(Buffer.from('SYNTHETIC-DOCUMENT')), false)
+  const second = await signIn('13900000001')
+  assert.equal(second.user.id, first.user.id)
+  assert.notEqual(second.credential, first.credential)
+  assert.equal((await (await read(second, 'status')).json()).revision, revision)
+  assert.equal((await write(second, original, 'none', randomUUID())).status, 409)
+  const restored = await read(second, 'snapshot')
+  assert.equal(restored.headers.get('x-backup-revision'), revision)
+  assert.deepEqual(Buffer.from(await restored.arrayBuffer()), original)
+  const other = await signIn('13900000002')
+  assert.equal((await (await read(other, 'status')).json()).revision, null)
+  assert.equal((await read(other, 'snapshot')).status, 404)
+  await service.account.deleteVerifiedAccount(first.user.id)
+  const reRegistered = await signIn('13900000001')
+  assert.notEqual(reRegistered.user.id, first.user.id)
+  assert.equal((await (await read(reRegistered, 'status')).json()).revision, null)
 })
