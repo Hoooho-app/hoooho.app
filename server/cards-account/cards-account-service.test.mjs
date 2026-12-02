@@ -1,4 +1,5 @@
 import { createServer } from 'node:http'
+import { DatabaseSync } from 'node:sqlite'
 import { randomBytes, randomUUID } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
@@ -327,7 +328,14 @@ test('a new phone session restores the exact saved snapshot while another accoun
   const second = await signIn('13900000001')
   assert.equal(second.user.id, first.user.id)
   assert.notEqual(second.credential, first.credential)
-  assert.equal((await (await read(second, 'status')).json()).revision, revision)
+  const status = await (await read(second, 'status')).json()
+  assert.equal(status.revision, revision)
+  const tooLarge = { method: 'POST', headers: {
+    authorization: 'Bearer ' + second.credential, 'content-type': 'application/octet-stream',
+    'x-backup-base': revision, 'x-backup-version': randomUUID(), 'content-length': String(status.capacity + 1)
+  } }
+  await assert.rejects(handleCardsAccount(tooLarge, { setHeader() {} }, cardsAccountPrefix + 'vault/snapshot',
+    { service, sendJson }), { code: 'VAULT_QUOTA' })
   assert.equal((await write(second, original, 'none', randomUUID())).status, 409)
   const correctKey = process.env.CARDS_VAULT_BACKUP_MASTER_KEY
   process.env.CARDS_VAULT_BACKUP_MASTER_KEY = randomBytes(32).toString('hex')
@@ -340,6 +348,9 @@ test('a new phone session restores the exact saved snapshot while another accoun
   assert.equal((await (await read(other, 'status')).json()).revision, null)
   assert.equal((await read(other, 'snapshot')).status, 404)
   await service.account.deleteVerifiedAccount(first.user.id)
+  const databaseAfterDeletion = new DatabaseSync(path.join(dataDirectory, 'cards-vault-backups.sqlite'), { readOnly: true })
+  try { assert.equal(databaseAfterDeletion.prepare('SELECT count(*) AS n FROM backups').get().n, 0) }
+  finally { databaseAfterDeletion.close() }
   const reRegistered = await signIn('13900000001')
   assert.notEqual(reRegistered.user.id, first.user.id)
   assert.equal((await (await read(reRegistered, 'status')).json()).revision, null)
