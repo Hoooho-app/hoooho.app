@@ -319,7 +319,7 @@ test('a new phone session restores the exact saved snapshot while another accoun
     'x-backup-base': base, 'x-backup-version': version
   } })
   // Binary property list with a synthetic card number and front and back image bytes.
-  const original = Buffer.from('YnBsaXN0MDDRAQJXcmVjb3Jkc6ED0wQFBgcJCltleHRyYUltYWdlc1lpbWFnZURhdGFWbnVtYmVyoQhJdGVzdCBiYWNrSnRlc3QgZnJvbnRfEBJTWU5USEVUSUMtRE9DVU1FTlQICxMVHCgyOTtFUAAAAAAAAAEBAAAAAAAAAAsAAAAAAAAAAAAAAAAAAABl', 'base64')
+  const original = Buffer.from('YnBsaXN0MDDRAQJXcmVjb3Jkc6ED1AQFBgcICgsMW2V4dHJhSW1hZ2VzWWltYWdlRGF0YVZudW1iZXJVb3duZXKhCU8QTYlQTkcNChoKAAAADUlIRFIAAAAIAAAABggCAAAAcWdIrAAAABRJREFUeJxjPLWlhQEbYMIqSicJAC2XAg5tKy9/AAAAAElFTkSuQmCCTxBNiVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAIAAABxZ0isAAAAFElEQVR4nGOcsnwlAzbAhFWUThIAG+QB8MHwdt4AAAAASUVORK5CYIJfEBJTWU5USEVUSUMtRE9DVU1FTlRbVGVzdCBmYW1pbHkACAALABMAFQAeACoANAA7AEEAQwCTAOMA+AAAAAAAAAIBAAAAAAAAAA0AAAAAAAAAAAAAAAAAAAEE', 'base64')
   const first = await signIn('13900000001')
   const revision = randomUUID()
   assert.equal((await write(first, original, 'none', revision)).status, 200)
