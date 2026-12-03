@@ -1,3 +1,4 @@
+import { deleteVaultBackup } from '../cards-account/vault-backup.mjs'
 import { familyOwnerLifecycle } from '../family-sharing/lifecycle.mjs'
 import { mergeCareJourneyAccounts } from '../care-journey/account-merge.mjs'
 import {recognitionOwnerLifecycle} from '../ai/recognition-lifecycle.mjs'
@@ -102,6 +103,7 @@ export class AccountDataService {
 
   async deleteAccount(accountId) {
     return withStorageLock(async()=>{
+    await deleteVaultBackup(this.dataDirectory, accountId)
     await familyOwnerLifecycle(this.dataDirectory,accountId)
     await recognitionOwnerLifecycle(this.dataDirectory,accountId)
     const dailyRules = (await this.store('routine-templates.json', 'dailyRules').read()).dailyRules ?? []

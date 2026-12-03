@@ -1,3 +1,4 @@
+import { handleVaultBackup } from './vault-backup.mjs'
 import { AuthError } from '../auth/auth-service.mjs'
 
 export const cardsAccountPrefix = '/api/cards/account/v1/'
@@ -22,9 +23,10 @@ export async function handleCardsAccount(request, response, pathname, { service,
   if (!pathname.startsWith(cardsAccountPrefix)) return false
   if (!service) throw new AuthError('账号服务尚未开放', 503, 'CARDS_ACCOUNT_DISABLED')
   const action = pathname.slice(cardsAccountPrefix.length)
+  const credential = /^Bearer\s+(.+)$/i.exec(request.headers.authorization ?? '')?.[1] ?? ''
+  if (await handleVaultBackup(request, response, action, credential, service, sendJson)) return true
   if (!Object.hasOwn(routes, action)) throw new AuthError('接口不存在', 404, 'NOT_FOUND')
   if (request.method !== routes[action]) throw new AuthError('请求方法不支持', 405, 'METHOD_NOT_ALLOWED')
-  const credential = /^Bearer\s+(.+)$/i.exec(request.headers.authorization ?? '')?.[1] ?? ''
   if (action === 'capabilities') {
     sendJson(response, 200, service.capabilities())
     return true
