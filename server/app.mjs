@@ -25,6 +25,7 @@ import { createServer } from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { getCanonicalDomainRedirect } from './domain-routing.mjs'
+import { serveLegacyDomainServiceWorker } from './legacy-domain-service-worker.mjs'
 import { AuthError, AuthService } from './auth/auth-service.mjs'
 import { CardsAccountService } from './cards-account/cards-account-service.mjs'
 import { CardsAppleBindings, createCardsAppleSignIn } from './cards-account/apple-sign-in.mjs'
@@ -1207,6 +1208,7 @@ async function handleRequest(request, response) {
     const canonicalRedirect = getCanonicalDomainRedirect(request)
     if (canonicalRedirect) {
       setCommonHeaders(response)
+      if (serveLegacyDomainServiceWorker(request, response, canonicalRedirect)) return
       response.statusCode = 308
       response.setHeader('Location', canonicalRedirect)
       response.setHeader('Cache-Control', 'no-store')
