@@ -9,7 +9,7 @@ permissions:
 jobs:
   preview:
     name: Run unsigned simulator checks
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v5
