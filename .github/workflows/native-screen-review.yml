@@ -9,7 +9,7 @@ permissions:
 jobs:
   preview:
     name: Check full screens and component colors in the simulator
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v5
