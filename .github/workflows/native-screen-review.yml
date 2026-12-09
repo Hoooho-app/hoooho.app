@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   preview:
-    name: Review native document covers in the simulator
+    name: Check the final simulator screens and card alignment
     runs-on: macos-26
     timeout-minutes: 50
     steps:
