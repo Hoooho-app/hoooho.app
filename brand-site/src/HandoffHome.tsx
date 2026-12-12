@@ -100,7 +100,7 @@ function Architecture() {
 function Scenarios() {
   return (
     <section className="container handoff-block" id="apps" aria-labelledby="scenes-title">
-      <h2 id="scenes-title">一个场景，<span>一张接手单。</span></h2>
+      <h2 id="scenes-title"><span>一个场景，</span><wbr /><span>一张接手单。</span></h2>
       <p className="handoff-intro">从这三个场景，看看一张接手单能说清哪些事。</p>
       <div className="scene-grid">
         {scenes.map(({ id, cue, title, text }) => (
@@ -196,7 +196,7 @@ export default function HandoffHome({ mark, copyright }: { mark: ReactNode; copy
         </section>
 
         <section className="container handoff-block handoff-definition" aria-labelledby="definition-title">
-          <h2 id="definition-title">它不教你育儿，<span>它帮你接手。</span></h2>
+          <h2 id="definition-title"><span>它不教你育儿，</span><wbr /><span>它帮你接手。</span></h2>
           <p className="handoff-intro">接手包里，一个场景一张接手单。妈妈交单，爸爸接单。</p>
           <div className="handoff-pair">
             <div>
@@ -239,13 +239,13 @@ export default function HandoffHome({ mark, copyright }: { mark: ReactNode; copy
         </section>
 
         <section className="container handoff-block handoff-boundary" aria-labelledby="boundary-title">
-          <h2 id="boundary-title">我们只做“接手”，<span>不做“诊断”。</span></h2>
+          <h2 id="boundary-title"><span>我们只做“接手”，</span><wbr /><span>不做“诊断”。</span></h2>
           <p>接手包帮助家人分工，把日常小事交代清楚。它不提供医疗诊断，不替代医生建议。遇到健康问题，请咨询专业医生。</p>
         </section>
 
         <section id="family-membership" className="handoff-invite" aria-labelledby="invite-title">
           <div className="container handoff-block">
-            <h2 id="invite-title">先让一件小事，<span>真正交出去。</span></h2>
+            <h2 id="invite-title"><span>先让一件小事，</span><wbr /><span>真正交出去。</span></h2>
             <p>加入等待名单，第一时间体验“爸爸拿到接手单就能接手”的家庭协作方式。</p>
             <a className="button button-primary" {...waitlistLink}>加入等待名单</a>
             <p className="handoff-note">不需要改变谁，只需要把“怎么接”说清楚。</p>
