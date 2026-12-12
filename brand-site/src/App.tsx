@@ -556,7 +556,7 @@ export default function App({ page }: { page: "home" | "cards" }) {
           <CardFooter />
         </>
       ) : (
-        <HandoffHome mark={<BrandMark />} copyright={<Copyright />} />
+        <HandoffHome mark={<span className="handoff-mark" aria-hidden="true" />} copyright={<Copyright />} />
       )}
     </>
   );

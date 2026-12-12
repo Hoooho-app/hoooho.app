@@ -1,316 +1,423 @@
-/* Loaded only by family.html. Paper, type, button shapes and ink colors come from the brand site. */
-.handoff {
-  --section-gap: clamp(3.5rem, 7vw, 6.5rem);
-  --column-gap: clamp(2rem, 6vw, 6rem);
-  color: var(--ink-writing);
-  font-size: clamp(1rem, 1.25vw, 1.125rem);
-  line-height: 1.85;
+/* Only family.html imports this sheet. The standalone wallet keeps its own theme. */
+:root {
+  --bg-primary: #FAF8F5;
+  --bg-secondary: #F3EFE9;
+  --bg-warm: #E8D5C4;
+  --text-primary: #1F1D1A;
+  --text-secondary: #6B6560;
+  --brand-primary: #2D4A3E;
+  --brand-accent: #C4703F;
+  --brand-success: #4A7C59;
+  --border-subtle: #E3DDD5;
+
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  --body-size: clamp(.9375rem, 4.2vw, 1rem);
+  --small-size: .875rem;
+  --heading-size: clamp(1.5rem, 6.45vw, 1.625rem);
+  --card-heading: 1.25rem;
+  --hero-size: clamp(2rem, 9.25vw, 2.25rem);
+  --section-space: clamp(4rem, 18vw, 5rem);
+  --card-inset: clamp(1.25rem, 5.8vw, 1.5rem);
+  --gutter: clamp(1.25rem, 5.8vw, 2.5rem);
+  --column-gap: 1.5rem;
+  --card-gap: 1rem;
+  --measure: 72rem;
+  --reading-width: 45rem;
+  --speed: 180ms;
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --body-size: clamp(1rem, 1.25vw, 1.0625rem);
+    --heading-size: clamp(2rem, 2.6vw, 2.25rem);
+    --hero-size: clamp(3rem, 4.25vw, 3.5rem);
+    --card-heading: clamp(1.25rem, 1.65vw, 1.375rem);
+    --section-space: clamp(6rem, 7.65vw, 7.5rem);
+    --card-inset: clamp(1.75rem, 2.35vw, 2rem);
+    --gutter: clamp(2.5rem, 6.25vw, 5rem);
+    --column-gap: clamp(3rem, 6.5vw, 6rem);
+    --card-gap: clamp(1.25rem, 1.8vw, 1.5rem);
+  }
+}
+
+html:root {
+  background-color: var(--bg-primary);
+  scroll-behavior: auto;
+  scroll-padding-top: 0;
+}
+html body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font: 400 var(--body-size)/1.8 var(--font-sans);
   line-break: strict;
   overflow-wrap: anywhere;
 }
-.handoff .container { max-width: 68rem; }
-.handoff-block { padding-block: var(--section-gap); }
-.handoff h1, .handoff h2, .handoff h3, .handoff blockquote { text-wrap: balance; }
-.handoff h2 {
-  font-size: clamp(1.625rem, 3.05vw, 2.625rem);
-  font-weight: 680;
-  line-height: 1.38;
-  letter-spacing: -.035em;
+::selection { background-color: var(--bg-warm); color: var(--text-primary); }
+#brand-root .skip-link { background: var(--brand-primary); color: var(--bg-primary); }
+#brand-root :focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 5px; }
+.handoff .container {
+  width: min(var(--measure), 100% - 2 * var(--gutter));
+  max-width: none;
+  margin-inline: auto;
 }
-.handoff h2 span { display: inline-block; }
-.handoff h3 { font-size: clamp(1.25rem, 1.85vw, 1.5rem); font-weight: 650; line-height: 1.45; }
-.handoff p, .handoff li, .handoff dd { color: var(--ink-secondary); text-wrap: pretty; }
-.handoff h3, .handoff dt { color: var(--ink-writing); }
-.handoff p.handoff-caption {
-  margin-bottom: .65rem;
-  font-size: .9375rem;
-  font-weight: 600;
-  letter-spacing: .05em;
-  color: var(--ink-terracotta);
-}
-.handoff-intro { max-width: 42em; margin-top: 1rem; }
-.handoff .button {
-  min-height: 3.375rem;
-  padding: .85rem 1.9rem;
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1.45;
-}
-.handoff .button-primary { background: var(--ink-terracotta); color: var(--ink-cream); }
-.handoff .button-primary:hover { background: var(--story-burnt); }
-.handoff :focus-visible { outline: 3px solid var(--ink-terracotta); outline-offset: 4px; }
-.handoff [id] { scroll-margin-block-start: .5rem; }
-
-/* Two paper edges meet below the text. They never sit above a control. */
-.handoff-hero {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  place-items: center;
-  min-height: min(86svh, 53rem);
-  padding-block: clamp(3.25rem, 8svh, 6rem) clamp(5.5rem, 13svh, 9rem);
-  text-align: center;
-  border-bottom: 1px solid var(--ink-rule);
-}
-.handoff-hero::before, .handoff-hero::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  bottom: -5%;
-  width: 67%;
-  height: 26%;
-  pointer-events: none;
-  background: var(--ink-wash);
-  border-top: 1px solid var(--story-rule);
-  border-radius: 0 100% 0 0 / 0 100% 0 0;
-}
-.handoff-hero::before { left: -9%; }
-.handoff-hero::after { right: -8%; height: 24%; transform: scaleX(-1); background: var(--story-peach); }
-.handoff .handoff-brand {
-  color: var(--ink-writing);
-  line-height: 1;
-  font-size: 1.5rem;
-  margin-bottom: clamp(2.25rem, 6svh, 4.25rem);
-}
-.handoff-brand span {
-  padding-left: 1em;
-  margin-left: .25em;
-  border-left: 1px solid var(--story-rule);
-  color: var(--ink-secondary);
-  font-size: 1rem;
-  line-height: 1.25;
-  letter-spacing: .1em;
-}
-.handoff-hero h1 {
-  font-size: clamp(1.75rem, min((100vw - 3.5rem) / 6.6, 10.25svh + 1rem), 6.375rem);
-  font-weight: 720;
-  line-height: 1.22;
+.handoff-block { padding-block: var(--section-space); }
+.handoff :is(h1, h2, h3, blockquote) {
+  text-wrap: balance;
   letter-spacing: -.015em;
-  padding-left: .57em; /* Optical centering for hanging Chinese punctuation. */
 }
-.handoff-hero h1 span { color: var(--ink-terracotta); }
-.handoff-hero em { position: relative; font-style: normal; white-space: nowrap; }
-.handoff-hero em::after {
-  content: "";
-  position: absolute;
-  inset: auto -.04em -.085em -.025em;
-  height: .105em;
-  border-top: .052em solid var(--story-orange);
-  border-radius: 52% 64% 0 0;
-  transform: rotate(-1.8deg);
+.handoff h1 { color: var(--text-primary); font-size: var(--hero-size); font-weight: 800; line-height: 1.32; }
+.handoff h2 { color: var(--brand-primary); font-size: var(--heading-size); font-weight: 700; line-height: 1.4; }
+.handoff h2 span { display: inline-block; }
+.handoff h3 { font-size: var(--card-heading); font-weight: 600; line-height: 1.45; }
+.handoff :where(p, li, dd, blockquote) { max-width: var(--reading-width); text-wrap: pretty; }
+.handoff-intro { margin-top: 1.125rem; color: var(--text-secondary); }
+.handoff-caption, .handoff-note, .scene-signature, .architecture-notes, .handoff .footer-bottom {
+  color: var(--text-secondary);
+  font-size: var(--small-size);
+  font-weight: 400;
+  line-height: 1.75;
 }
-.handoff .handoff-description {
-  max-width: 19em;
-  margin: clamp(1.8rem, 4.5svh, 2.8rem) auto 0;
-  font-size: clamp(1rem, 1.5vw, 1.25rem);
+.handoff .button {
+  min-width: 11.75rem;
+  min-height: 3.25rem;
+  padding: .8rem 1.625rem;
+  border: 1px solid transparent;
+  border-radius: .625rem;
+  font-size: 1rem;
+  line-height: 1.5;
+  font-weight: 600;
+  text-align: center;
+  transform: none;
+  box-shadow: none;
+  transition: background-color var(--speed), color var(--speed), border-color var(--speed);
+}
+.handoff .button-primary { background: var(--brand-primary); color: var(--bg-primary); }
+.handoff .handoff-secondary { background: transparent; border-color: var(--brand-primary); color: var(--brand-primary); }
+.handoff a, .handoff summary, .handoff-dialog button { transition: color var(--speed); }
+
+/* A single mark, shared by the title, the signature and the browser tab. */
+.handoff-mark {
+  display: block;
+  flex: none;
+  width: 1.875rem;
+  aspect-ratio: 1;
+  background-color: var(--brand-primary);
+  -webkit-mask: url("./handoff-mark.svg?no-inline") center / contain no-repeat;
+  mask: url("./handoff-mark.svg?no-inline") center / contain no-repeat;
+}
+.handoff-hero {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  min-height: min(73svh, 41rem);
+  padding-block: var(--section-space);
+  background-color: var(--bg-primary);
+}
+.handoff .handoff-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .625rem;
+  margin: 0 auto clamp(2rem, 4.5svh, 3rem);
+  color: var(--brand-primary);
+  line-height: 1.35;
+}
+.handoff-brand strong { font-size: 1.375rem; font-weight: 700; letter-spacing: -.01em; }
+.handoff-brand span:last-child {
+  margin-left: .375rem;
+  padding-left: 1rem;
+  border-left: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: var(--small-size);
+  letter-spacing: .04em;
+}
+.handoff-hero h1 { padding-left: .55em; }
+.handoff-hero em { font-style: normal; }
+.handoff-description {
+  margin: 1.5rem auto 0;
+  font-size: var(--body-size);
   line-height: 1.8;
+  color: var(--text-secondary);
   text-wrap: balance;
 }
 .handoff-description span { display: block; }
-.handoff-actions { display: flex; justify-content: center; gap: .875rem; margin-top: 2rem; }
-.handoff .handoff-secondary { border: 1px solid var(--story-rule); background: var(--ink-cream); }
-.handoff .handoff-secondary:hover { border-color: var(--ink-terracotta); color: var(--ink-terracotta); }
-
-.handoff-split { display: grid; gap: 1.25rem; align-content: start; }
-.handoff-split h2 { align-self: start; }
-.handoff-problem li { padding-block: 1.15rem; border-bottom: 1px solid var(--ink-rule); }
-.handoff-problem li:first-child { padding-top: 0; }
-.handoff-problem li:last-child { padding-bottom: 0; border: 0; }
-.handoff p.handoff-conclusion { color: var(--ink-terracotta); font-weight: 550; }
-.handoff-why { background: var(--ink-wash); }
-.handoff-why .container { max-width: 49rem; }
-.handoff-why h2 { margin-bottom: 1.4rem; }
-.handoff-why p + p { margin-top: .6rem; }
-.handoff blockquote {
-  color: var(--ink-terracotta);
-  font-size: clamp(1.25rem, 2.1vw, 1.75rem);
-  font-weight: 600;
-  line-height: 1.65;
-  margin-top: 1.5rem;
+.handoff-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .875rem;
+  margin-top: 2rem;
 }
-.handoff-why blockquote { border-top: 1px solid var(--story-rule); padding-top: 1.5rem; }
-.handoff-pair { display: grid; gap: 2rem var(--column-gap); }
-.handoff-definition .handoff-pair { margin-top: 2.25rem; }
-.handoff-definition .handoff-pair > div { padding-top: 1.3rem; border-top: 2px solid var(--ink-rule); }
-.handoff-definition .handoff-pair > div:first-child { border-color: var(--ink-terracotta); }
-.handoff-definition li { margin-top: .625rem; padding-left: 1.1rem; position: relative; }
+.handoff-actions .button { width: min(100%, 19rem); }
+
+/* Full-width sections share the same inner margins without extra layout wrappers. */
+.handoff :is(.handoff-problem, .handoff-boundary) {
+  width: 100%;
+  padding-inline: max(var(--gutter), (100% - var(--measure)) / 2);
+}
+.handoff-split {
+  display: grid;
+  gap: 1.625rem var(--column-gap);
+  align-content: start;
+}
+.handoff-split h2 { align-self: start; }
+.handoff-problem { background-color: var(--bg-secondary); }
+.handoff-problem li { padding-block: 1.25rem; border-block-end: 1px solid var(--border-subtle); }
+.handoff-problem li:first-child { padding-top: 0; }
+.handoff-problem li:last-child { padding-bottom: 0; border-bottom: 0; }
+.handoff-conclusion { color: var(--brand-primary); font-weight: 600; }
+.handoff .handoff-why .container { max-width: var(--reading-width); }
+.handoff-why h2 { margin-bottom: 1.75rem; }
+.handoff-why p + p { margin-top: .875rem; }
+.handoff blockquote { font-weight: 600; line-height: 1.65; color: var(--brand-primary); }
+.handoff-why blockquote {
+  max-width: min(26em, var(--reading-width));
+  text-wrap: pretty;
+  margin-top: 2rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--border-subtle);
+  font-size: clamp(1.25rem, 2vw, 1.625rem);
+}
+
+/* Paired comparisons, architecture and scenarios share one card treatment. */
+.handoff-pair, .architecture-grid, .scene-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--card-gap);
+}
+.handoff-definition, .handoff-flow, .handoff-faq { border-top: 1px solid var(--border-subtle); }
+.handoff-definition .handoff-pair, .architecture-grid, .scene-grid { margin-top: clamp(2rem, 3.2vw, 2.75rem); }
+.handoff-pair > div, .architecture-grid article, .scene-grid article {
+  display: flex;
+  flex-direction: column;
+  padding: var(--card-inset);
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: .875rem;
+  transition: border-color var(--speed);
+}
+.handoff-definition h3 { color: var(--brand-primary); }
+.handoff-definition ul { margin-top: 1.125rem; }
+.handoff-definition li { position: relative; padding-left: 1.125rem; }
+.handoff-definition li + li { margin-top: .625rem; }
 .handoff-definition li::before {
   content: "";
   position: absolute;
-  top: .8em;
   left: 0;
-  width: .35em;
-  height: .35em;
-  background: currentColor;
+  top: .9em;
+  width: .375rem;
+  height: .375rem;
+  margin-top: -.1875rem;
   border-radius: 50%;
+  background-color: var(--brand-primary);
 }
-.handoff-definition .handoff-pair > div:first-child li::before { background: var(--story-orange); }
+.handoff-definition .handoff-pair > div:last-child,
+.handoff-definition .handoff-pair > div:last-child h3 { color: var(--text-secondary); }
+.handoff-definition .handoff-pair > div:last-child li::before { background: none; border: 1px solid currentColor; }
 
-.handoff-architecture, .handoff-perspectives { background: var(--ink-wash); }
-.architecture-grid, .scene-grid {
-  display: grid;
-  gap: 1.25rem;
-  margin-top: clamp(1.75rem, 3.2vw, 3rem);
-}
-.architecture-grid article, .scene-grid article {
-  display: flex;
-  flex-direction: column;
-  padding: clamp(1.35rem, 2.65vw, 2.4rem);
-  border: 1px solid var(--ink-rule);
-  border-radius: 1.25rem;
-  background: var(--ink-cream);
-}
-.architecture-grid h3 + p, .scene-grid h3 + p { margin-block: .85rem 1.5rem; }
-.handoff .architecture-keywords, .handoff .scene-signature {
+.handoff-architecture { background-color: var(--bg-secondary); }
+.handoff-architecture .handoff-caption { display: flex; gap: .75rem; align-items: center; }
+.handoff-architecture .handoff-caption svg { color: var(--brand-primary); }
+.handoff-architecture .handoff-caption + h2 { margin-top: .625rem; }
+.architecture-grid article { background-color: var(--bg-primary); }
+.architecture-grid h3, .scene-grid h3 { margin-block: 1rem .75rem; }
+.architecture-grid h3 + p, .scene-grid h3 + p { margin-bottom: 1.5rem; text-wrap: balance; }
+.architecture-keywords {
   margin-top: auto;
-  padding-top: 1.1rem;
-  border-top: 1px solid var(--ink-rule);
-  font-size: .9375rem;
-  color: var(--ink-terracotta);
+  color: var(--brand-accent);
+  font-size: var(--small-size);
+  line-height: 1.8;
+  word-spacing: .12em;
+  word-break: keep-all;
 }
-.handoff .architecture-summary { margin-block: 2rem 1rem; font-weight: 550; color: var(--ink-writing); }
-.architecture-notes { font-size: .9375rem; }
-.architecture-notes div {
+.architecture-summary { margin: 2.5rem 0 1.25rem; font-weight: 600; color: var(--brand-primary); }
+.architecture-notes { max-width: var(--reading-width); }
+.architecture-notes > div {
   display: grid;
-  grid-template-columns: 5.2em 1fr;
-  gap: 1rem;
-  padding-block: .6rem;
-  border-top: 1px solid var(--story-rule);
+  grid-template-columns: 4.75em minmax(0, 1fr);
+  gap: 1em;
+  padding-block: .75rem;
+  border-top: 1px solid var(--border-subtle);
 }
-.architecture-notes dt { font-weight: 600; }
-.scene-grid article { padding: clamp(1.3rem, 2.2vw, 2rem); border-radius: .4rem; }
-.scene-grid h3 { font-size: clamp(1.25rem, 1.72vw, 1.45rem); }
-.scene-grid .handoff-caption { font-size: .875rem; }
-.handoff .scene-signature { border-top-style: dashed; color: var(--ink-secondary); }
-.handoff-flow { border-top: 1px solid var(--ink-rule); }
+.architecture-notes dt { color: var(--text-primary); font-weight: 600; }
+.scene-signature { margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--border-subtle); }
+
+/* The numbers and connector belong to the existing ordered list. */
 .handoff-flow ol { counter-reset: step; }
-.handoff-flow li {
-  counter-increment: step;
-  position: relative;
-  padding: 0 0 2rem 3.75rem;
-}
-.handoff-flow li:last-child { padding-bottom: 0; }
+.handoff-flow li { position: relative; counter-increment: step; padding-left: 3.375rem; }
+.handoff-flow li:not(:last-child) { padding-bottom: 2.25rem; }
 .handoff-flow li::before {
   content: counter(step, decimal-leading-zero);
   position: absolute;
   left: 0;
-  top: -.125rem;
-  color: var(--ink-terracotta);
-  font-weight: 650;
-  font-size: 1.25rem;
+  top: -.2rem;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  border: 1px solid var(--border-subtle);
+  color: var(--brand-primary);
+  font-size: .9375rem;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .handoff-flow li:not(:last-child)::after {
   content: "";
   position: absolute;
-  inset: 2.5rem auto .5rem .75rem;
-  border-left: 1px solid var(--story-rule);
+  left: calc(1.125rem - .5px);
+  top: 2.05rem;
+  bottom: .2rem;
+  border-left: 1px solid var(--border-subtle);
 }
-.handoff-flow h3 { margin-bottom: .5rem; }
-.handoff-perspectives h2, .handoff-boundary h2 { font-size: clamp(1.35rem, 2vw, 1.75rem); margin-bottom: 1rem; }
-.handoff-perspectives blockquote { font-size: clamp(1.25rem, 1.95vw, 1.625rem); margin-left: -.5em; }
-.handoff-boundary { text-align: center; }
-.handoff-boundary p { max-width: 34em; margin-inline: auto; }
-.handoff-invite { background: var(--ink-writing); text-align: center; }
-.handoff-invite h2 { color: var(--ink-cream); }
-.handoff-invite p { color: var(--ink-wash); margin-top: 1rem; }
-.handoff-invite .button-primary { margin-top: 2rem; color: var(--ink-writing); background: var(--story-peach); }
-.handoff-invite .button-primary:hover { background: var(--ink-cream); }
-.handoff-invite .button-primary:focus-visible { outline-color: var(--ink-cream); }
-.handoff .handoff-note { font-size: .925rem; }
-.handoff-invite .handoff-note { color: var(--ink-rule); }
+.handoff-flow li:last-child::before {
+  color: var(--bg-primary);
+  background-color: var(--brand-success);
+  border-color: var(--brand-success);
+}
+.handoff-flow h3 { margin-bottom: .625rem; }
+.handoff-flow li p { color: var(--text-secondary); }
+.handoff-perspectives .handoff-block { padding-top: 0; }
+.handoff-perspectives h2 { font-size: var(--card-heading); color: var(--text-primary); font-weight: 600; }
+.handoff-perspectives p { margin-block: 1rem 1.625rem; }
+.handoff-perspectives blockquote { margin: auto 0 0 -.45em; font-size: clamp(1.25rem, 1.8vw, 1.5rem); }
+.handoff-boundary { background: var(--bg-warm); color: var(--text-primary); text-align: center; }
+.handoff-boundary h2 { color: inherit; }
+.handoff-boundary p, .handoff-invite p { margin: 1.25rem auto 0; text-wrap: balance; }
+.handoff-boundary p span { display: inline-block; }
+.handoff-invite { text-align: center; background-color: var(--bg-primary); }
+.handoff-invite p { color: var(--text-secondary); }
+.handoff-invite .button { margin-top: 2rem; }
+.handoff-invite .handoff-note { margin-top: 1rem; }
 
+.handoff-faq .faq-item, .handoff-faq .faq-item:first-child { border-color: var(--border-subtle); }
 .handoff-faq summary {
-  cursor: pointer;
-  list-style: none;
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
   gap: 1rem;
+  list-style: none;
+  cursor: pointer;
+  min-height: 3.5rem;
   padding-block: 1.25rem;
-  color: var(--ink-writing);
   font-weight: 600;
-  line-height: 1.6;
+  line-height: 1.65;
 }
 .handoff-faq summary::-webkit-details-marker { display: none; }
-.handoff-faq summary::after { content: "+" / ""; font-size: 1.5rem; line-height: 1; color: var(--ink-terracotta); }
-.handoff-faq details[open] summary::after { content: "−" / ""; }
-.handoff-faq .faq-answer { font-size: 1rem; line-height: 1.85; padding-right: 1.5rem; }
+.handoff-faq summary svg { flex: none; color: var(--brand-primary); }
+.handoff-faq [open] summary { color: var(--brand-primary); }
+.handoff-faq [open] .faq-stem { display: none; }
+.handoff-faq .faq-answer {
+  color: var(--text-secondary);
+  font-size: var(--body-size);
+  line-height: 1.8;
+  padding: 0 1.5rem 1.25rem 0;
+}
+.handoff .site-footer {
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  border-color: var(--border-subtle);
+  padding-top: clamp(3rem, 5.25vw, 4.5rem);
+}
 .handoff-signature {
   display: flex;
-  width: fit-content;
   align-items: center;
-  gap: .75rem;
+  width: fit-content;
+  min-height: 2.75rem;
+  gap: .875rem;
   margin-bottom: 1.25rem;
-  color: var(--ink-secondary);
-  line-height: 1.85;
+  color: var(--text-primary);
+  font-size: 1rem;
 }
-.handoff-signature svg { flex: none; width: 1.875rem; height: auto; color: var(--orange); }
-.handoff-signature strong { font-size: 1.25rem; color: var(--ink-writing); }
-.handoff-signature:is(:hover, :focus-visible) strong { color: var(--ink-terracotta); text-decoration: underline; text-underline-offset: .3em; }
-.handoff .site-footer { padding-top: 3.25rem; }
-.handoff-links { display: flex; flex-wrap: wrap; gap: 0 1.6rem; font-size: 1rem; font-weight: 550; }
+.handoff-signature .handoff-mark { width: 1.75rem; }
+.handoff-signature > span:last-child { text-wrap: balance; }
+.handoff-signature strong { font-size: 1.125rem; font-weight: 700; }
+.handoff-links { display: flex; flex-wrap: wrap; gap: 0 1.5rem; font-size: .9375rem; }
 .handoff-links a { display: inline-flex; align-items: center; min-height: 2.75rem; }
-.handoff-links a:hover { color: var(--ink-terracotta); text-decoration: underline; text-underline-offset: .3em; }
-.handoff-services { margin-bottom: 2rem; color: var(--ink-secondary); font-size: .925rem; font-weight: 400; }
+.handoff-services { margin-bottom: 2.5rem; font-size: var(--small-size); }
+.handoff .footer-bottom { border-color: var(--border-subtle); padding-block: 1.5rem; }
 .handoff .footer-bottom, .handoff .footer-bottom > span:last-child { font-size: .8125rem; }
+.handoff .small-dot { background: var(--brand-primary); }
 
 .handoff-dialog {
-  position: fixed;
-  margin: auto;
-  width: min(90%, 26rem);
+  width: min(90%, 29rem);
   max-height: 90svh;
-  padding: 3rem 1.5rem 2rem;
-  color: var(--ink-writing);
-  background: var(--ink-cream);
-  border: 1px solid var(--ink-rule);
-  border-radius: 1.25rem;
-  font-size: 1rem;
+  margin: auto;
+  padding: 3.25rem var(--card-inset) 2rem;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: .875rem;
   text-align: center;
 }
-.handoff-dialog::backdrop { background: rgb(60 51 45 / .42); }
-.handoff-dialog h2 { font-size: 1.5rem; }
-.handoff-dialog button { position: absolute; top: .45rem; right: .45rem; width: 2.75rem; height: 2.75rem; font-size: 1.5rem; }
-.handoff-dialog p { margin-top: 1rem; }
+.handoff-dialog::backdrop { background: color-mix(in srgb, var(--text-primary) 34%, transparent); }
+.handoff-dialog h2 { font-size: var(--card-heading); }
+.handoff-dialog button {
+  position: absolute;
+  right: .5rem;
+  top: .5rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--text-secondary);
+}
+.handoff-dialog p { margin-top: 1rem; text-wrap: balance; }
+#waitlist-note { max-width: 23em; margin-inline: auto; text-wrap: pretty; }
 .handoff-dialog .button { margin-top: 1.5rem; }
+.handoff-dialog .handoff-note strong { color: var(--brand-primary); font-weight: 600; }
 
-@media (min-width: 46rem) {
+@media (hover: hover) {
+  .handoff .button-primary:hover { background-color: var(--brand-accent); color: var(--text-primary); }
+  .handoff .handoff-secondary:hover { background-color: var(--bg-secondary); }
+  .handoff-pair > div:hover, .architecture-grid article:hover, .scene-grid article:hover { border-color: var(--text-secondary); }
+  .handoff-links a:hover, .handoff-signature:hover, .handoff-faq summary:hover, .handoff-dialog button:hover { color: var(--brand-primary); }
+  .handoff-links a:hover, .handoff-signature:hover strong { text-decoration: underline; text-underline-offset: .3em; }
+}
+@media (min-width: 36rem) {
+  .handoff-actions { flex-direction: row; }
+  .handoff-actions .button { width: auto; }
+}
+@media (min-width: 48rem) {
+  .handoff-hero { min-height: clamp(35rem, 70svh, 43rem); }
+  .handoff-mark { width: 2rem; }
+  .handoff-brand strong { font-size: 1.5rem; }
+  .handoff-hero h1 br { display: none; }
+  .handoff-description span:first-child { display: inline; }
+  .handoff-actions { margin-top: 2.25rem; gap: 1rem; }
   .handoff-pair, .architecture-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (min-width: 58rem) {
+@media (min-width: 60rem) {
   .scene-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .handoff-split { grid-template-columns: 45% 1fr; column-gap: var(--column-gap); grid-template-rows: auto 1fr; }
+  .handoff-split { grid-template-columns: minmax(20.5rem, 2fr) minmax(0, 3fr); grid-template-rows: auto 1fr; }
   .handoff-split > :nth-child(2) { grid-area: 1 / 2 / 3 / 3; }
-  .handoff-conclusion { max-width: 21em; }
-  .handoff-problem h2 { font-size: clamp(1.75rem, 3vw, 2.625rem); }
 }
-@media (max-width: 45.99rem) {
-  .handoff-hero { min-height: min(85svh, 43rem); }
-  .handoff-hero::before, .handoff-hero::after { height: 16%; }
-  .handoff-hero::after { height: 14%; }
-  .handoff .handoff-brand { font-size: 1.3rem; }
-  .handoff-brand span { font-size: .9375rem; }
-  .handoff-actions { flex-direction: column; align-items: center; gap: .75rem; margin-top: 1.6rem; }
-  .handoff-actions .button { width: min(100%, 19rem); min-height: 3.125rem; }
-  .handoff-perspectives .handoff-pair > div + div { padding-top: 2rem; border-top: 1px solid var(--story-rule); }
-  .handoff-flow li { padding-left: 2.8rem; }
+@media (max-width: 47.999rem) {
   .handoff-signature { align-items: flex-start; }
-  .handoff-links { gap: 0 1rem; }
+  .handoff-links { column-gap: 1rem; }
+  .handoff .footer-bottom { flex-direction: column; align-items: flex-start; gap: .5rem; }
 }
-@media (max-height: 40rem) {
-  .handoff-hero { min-height: auto; padding-block: 1.75rem 4rem; }
+@media (max-width: 22rem) {
+  .architecture-keywords { font-size: .8125rem; word-spacing: -.06em; letter-spacing: -.015em; }
+}
+@media (max-height: 37rem) {
+  .handoff-hero { min-height: auto; padding-block: 4rem; }
   .handoff .handoff-brand { margin-bottom: 1.5rem; }
-  .handoff .handoff-description, .handoff-actions { margin-top: 1.25rem; }
-  .handoff-hero::before, .handoff-hero::after { height: 16%; }
+  .handoff-description, .handoff-actions { margin-top: 1.25rem; }
 }
 @media (min-width: 30rem) and (max-height: 30rem) {
-  .handoff-hero { padding-block: .875rem 2.5rem; }
-  .handoff .handoff-brand { margin-bottom: .75rem; font-size: 1.15rem; }
-  .handoff-brand svg { width: 1.5rem; height: 1.5rem; }
-  .handoff-hero h1 { font-size: clamp(2rem, 11svh, 3rem); }
-  .handoff .handoff-description { max-width: 39em; margin-top: 1rem; font-size: 1rem; line-height: 1.5; }
-  .handoff-actions { flex-direction: row; margin-top: .875rem; }
-  .handoff-actions .button { width: auto; min-height: 2.75rem; padding: .65rem 1.25rem; }
+  .handoff-hero { padding-block: 1.5rem; }
+  .handoff-hero h1 { font-size: 2rem; }
+  .handoff-hero h1 br { display: none; }
+  .handoff .handoff-brand { margin-bottom: 1.125rem; }
+  .handoff-description span:first-child { display: inline; }
+  .handoff-actions { flex-direction: row; }
+  .handoff-actions .button { width: auto; min-width: 0; min-height: 2.875rem; padding-inline: 1.125rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --speed: 0ms; }
+}
+@media (prefers-contrast: more) {
+  .architecture-keywords { color: var(--text-primary); }
 }

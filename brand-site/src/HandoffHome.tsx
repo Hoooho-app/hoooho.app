@@ -7,24 +7,39 @@ const waitlist = "mailto:" + contact + "?subject=" + encodeURIComponent("申请�
 
 const architecture = [
   {
+    icon: <path d="m3 10 8-6.3a1.6 1.6 0 0 1 2 0l8 6.3v9a2 2 0 0 1-2 2h-4v-5a3 3 0 0 0-6 0v5H5a2 2 0 0 1-2-2Z" />,
     question: "谁来接",
     title: "一个家庭空间",
     text: "孩子的档案放在私有家庭空间里。家人只能看到分享给自己的接手单，敏感信息需要单独授权。后续会根据试用反馈，逐步支持奶奶、外婆等照顾者参与。",
     keywords: "私有 · 家庭共享 · 按需授权",
   },
   {
+    icon: (
+      <>
+        <circle cx="5" cy="18" r="2.25" />
+        <circle cx="19" cy="6" r="2.25" />
+        <path d="M7.25 18H15a3 3 0 1 0 0-6H9a3 3 0 1 1 0-6h7.75" />
+      </>
+    ),
     question: "现在需要什么",
     title: "一条0–3岁年龄线",
     text: "从备孕、孕期到孩子3岁，按阶段推荐接手单。刚出生时要准备的东西，和学走路时不一样。孩子长大，接手单也跟着变。",
     keywords: "备孕到3岁 · 按阶段推荐 · 跟着孩子长大",
   },
   {
+    icon: (
+      <>
+        <rect x="8" y="2.5" width="8" height="4" rx="1.5" />
+        <path d="M8 4.5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-13a2 2 0 0 0-2-2h-2M8.5 14l2.5 2.5 4.5-5" />
+      </>
+    ),
     question: "拿到手怎么做",
     title: "一套接手单",
     text: "每个场景一张单，写清步骤、东西在哪、要留意什么、什么情况叫妈妈。从“待接单”到“已完成”，两个人都知道事情到了哪一步。",
     keywords: "一场景一单 · 步骤可执行 · 状态可见",
   },
   {
+    icon: <path d="M3 4.5h4V20H3zM7 4.5h4V20H7zM3 9h4m0 7h4m2-10.4 4.15-1.1L21 18.9 16.85 20zM15.8 16l4.15-1.1" />,
     question: "下次怎么省事",
     title: "一个持续更新的模板库",
     text: "官方模板按年龄和场景持续更新。妈妈可以把“我家的做法”存成模板，下次直接用。先服务0–3岁家庭，未来也能沿用这套结构照顾老人或宠物。",
@@ -69,6 +84,15 @@ const faqs = [
   ["会替代医生或育儿专家吗？", "不会。接手包只帮助家庭协作和日常执行，不做医疗诊断。"],
 ];
 
+function LineIcon({ children }: { children: ReactNode }) {
+  return (
+    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
+      {children}
+    </svg>
+  );
+}
+
 function Architecture() {
   return (
     <section className="handoff-architecture" id="ecosystem" aria-labelledby="architecture-title">
@@ -77,9 +101,9 @@ function Architecture() {
         <h2 id="architecture-title">接手包是怎么搭起来的</h2>
         <p className="handoff-intro">四个部分都围绕一张接手单。你不用先学会所有功能，从眼前的一件事开始就好。</p>
         <div className="architecture-grid">
-          {architecture.map(({ question, title, text, keywords }) => (
+          {architecture.map(({ icon, question, title, text, keywords }) => (
             <article key={title}>
-              <p className="handoff-caption">{question}</p>
+              <p className="handoff-caption"><LineIcon>{icon}</LineIcon>{question}</p>
               <h3>{title}</h3>
               <p>{text}</p>
               <p className="architecture-keywords">{keywords}</p>
@@ -140,7 +164,10 @@ function Questions() {
       <div>
         {faqs.map(([question, answer], index) => (
           <details key={question} className="faq-item" open={index === 0}>
-            <summary>{question}</summary>
+            <summary>
+              {question}
+              <LineIcon><path d="M5 12h14" /><path className="faq-stem" d="M12 5v14" /></LineIcon>
+            </summary>
             <p className="faq-answer">{answer}</p>
           </details>
         ))}
@@ -241,7 +268,7 @@ export default function HandoffHome({ mark, copyright }: { mark: ReactNode; copy
 
         <section className="container handoff-block handoff-boundary" aria-labelledby="boundary-title">
           <h2 id="boundary-title"><span>我们只做“接手”，</span><wbr /><span>不做“诊断”。</span></h2>
-          <p>接手包帮助家人分工，把日常小事交代清楚。它不提供医疗诊断，不替代医生建议。遇到健康问题，请咨询专业医生。</p>
+          <p>接手包帮助家人分工，把日常小事交代清楚。<span>它不提供医疗诊断，不替代医生建议。</span><span>遇到健康问题，请咨询专业医生。</span></p>
         </section>
 
         <section id="family-membership" className="handoff-invite" aria-labelledby="invite-title">
@@ -276,7 +303,7 @@ export default function HandoffHome({ mark, copyright }: { mark: ReactNode; copy
         </div>
       </footer>
       <dialog className="handoff-dialog" ref={dialog} id="waitlist-dialog" aria-labelledby="waitlist-title" aria-describedby="waitlist-note">
-        <form method="dialog"><button aria-label="关闭预约说明">×</button></form>
+        <form method="dialog"><button aria-label="关闭预约说明"><LineIcon><path d="m6 6 12 12M6 18 18 6" /></LineIcon></button></form>
         <h2 id="waitlist-title">用邮件预约体验</h2>
         <p id="waitlist-note">请发送主题为“申请加入接手包等待名单”的邮件。只打开草稿不会提交申请。</p>
         <a className="button button-primary" href={waitlist}>写预约邮件</a>
