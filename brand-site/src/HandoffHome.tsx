@@ -9,7 +9,7 @@ const architecture = [
   {
     question: "谁来接",
     title: "一个家庭空间",
-    text: "孩子的档案放在私有家庭空间里。家人只能看到分享给自己的接手单，敏感信息需要单独授权。后续计划让奶奶、外婆等照顾者也能参与。",
+    text: "孩子的档案放在私有家庭空间里。家人只能看到分享给自己的接手单，敏感信息需要单独授权。后续会根据试用反馈，逐步支持奶奶、外婆等照顾者参与。",
     keywords: "私有 · 家庭共享 · 按需授权",
   },
   {
@@ -40,9 +40,9 @@ const scenes = [
   },
   {
     id: "family-dates",
-    cue: "出发前核对证件 · 后续规划",
+    cue: "后续规划 · 首版暂不提供",
     title: "证件查验接手单",
-    text: "计划把孩子的出行证件放在一处。爸爸登录后，就能逐项核对妈妈分享的证件，看还缺哪份、什么时候到期。",
+    text: "未来，孩子的出行证件可以集中在一处。出发前，爸爸能逐项核对妈妈分享的证件，看看还缺哪份、哪份快到期。",
   },
   {
     cue: "每天重复的小事",
@@ -58,12 +58,12 @@ const steps = [
   ["做完回执", "爸爸选“已完成”“部分完成”或“需要补充”，提交回执。妈妈收到通知，有需要再补一句。"],
 ];
 
-const firstVersion = "首版计划提供家庭空间、孩子档案、3–5张官方接手单、交单、接单、回执和基础提醒。";
+const firstVersion = "首版将提供家庭空间、孩子档案、3–5张官方接手单、交单、接单、回执和基础提醒。";
 const later = "证件查验、更多照顾者参与等，会根据家庭试用反馈逐步加入。";
 const faqs = [
   ["这是给妈妈用的还是给爸爸用的？", "两个人都能用。妈妈用来“交出去”，爸爸用来“接得住”。"],
   ["它和家庭记录 App 有什么不同？", "记录是事后，接手是当下。接手单让两个人知道，这件事现在谁来做、怎么做。"],
-  ["适合多大的孩子？", "优先服务有0–3岁孩子的家庭。接手单从备孕、孕期到孩子3岁，按阶段安排。"],
+  ["适合多大的孩子？", "第一版先从0–3岁家庭最常遇到的几个场景开始，比如出门和哄睡。后续会按阶段逐步补充，覆盖从备孕、孕期到孩子3岁的不同需要。"],
   ["以后会有老人、宠物等场景吗？", "先把0–3岁家庭的日常接手做好。未来，同样的接手单也可以用于照顾老人或宠物。"],
   ["第一版会有什么？", firstVersion + later],
   ["会替代医生或育儿专家吗？", "不会。接手包只帮助家庭协作和日常执行，不做医疗诊断。"],
@@ -167,7 +167,7 @@ export default function HandoffHome({ mark, copyright }: { mark: ReactNode; copy
           <div className="container">
             <p className="brand handoff-brand">{mark}<strong>接手包</strong><span>家庭接手工具</span></p>
             <h1 id="hero-title">妈妈交出去，<br /><span>爸爸<em>接得住</em>。</span></h1>
-            <p className="handoff-description">把那些“只有妈妈知道怎么做”的家庭日常，变成爸爸拿到手就能照着做的接手单。<span>为有0–3岁孩子的家庭准备。</span></p>
+            <p className="handoff-description">睡前先做什么？睡衣放在哪儿？<span>爸爸拿到接手单，就能照着做。</span><span>为有0–3岁孩子的家庭准备。</span></p>
             <div className="handoff-actions">
               <a className="button button-primary" {...waitlistLink}>加入等待名单</a>
               <a className="button handoff-secondary" href="#how-it-works">看看接手单怎么工作</a>
@@ -189,8 +189,9 @@ export default function HandoffHome({ mark, copyright }: { mark: ReactNode; copy
         <section id="about" className="handoff-why" aria-labelledby="why-title">
           <div className="container handoff-block">
             <h2 id="why-title">为什么做接手包</h2>
-            <p>很多家庭都想一起分担。只是那些“只有一个人知道怎么做”的事，一直没机会说清楚。</p>
+            <p>很多家庭都想一起分担。可有些事天天在做，家里却只有一个人知道怎么做。</p>
             <p>接手包把这些经验变成爸爸能照着做的接手单。妈妈不用再讲一遍，爸爸也知道从哪一步开始。</p>
+            <p>这件事说清楚了，分担才会真的发生。</p>
             <blockquote>我们相信，家不是一个人扛出来的，而是在同一个屋檐下，携手与协作，把日子一件件接过来。</blockquote>
           </div>
         </section>
@@ -256,7 +257,7 @@ export default function HandoffHome({ mark, copyright }: { mark: ReactNode; copy
       </main>
       <footer className="site-footer">
         <div className="container">
-          <p className="handoff-signature">{mark}<span><strong>接手包</strong> · 让同一个屋檐下的携手与协作，从一张接手单开始。</span></p>
+          <a className="handoff-signature" href="#ecosystem" aria-describedby="architecture-title">{mark}<span><strong>接手包</strong> · 让同一个屋檐下的携手与协作，从一张接手单开始。</span></a>
           <nav className="handoff-links" aria-label="页脚导航">
             <a href="#apps">接手单</a>
             <a href="#ecosystem">接手包的架构</a>

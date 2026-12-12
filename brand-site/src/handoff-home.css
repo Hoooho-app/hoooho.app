@@ -238,9 +238,18 @@
 .handoff-faq summary::after { content: "+" / ""; font-size: 1.5rem; line-height: 1; color: var(--ink-terracotta); }
 .handoff-faq details[open] summary::after { content: "−" / ""; }
 .handoff-faq .faq-answer { font-size: 1rem; line-height: 1.85; padding-right: 1.5rem; }
-.handoff-signature { display: flex; gap: .75rem; align-items: center; margin-bottom: 1.25rem; }
+.handoff-signature {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: .75rem;
+  margin-bottom: 1.25rem;
+  color: var(--ink-secondary);
+  line-height: 1.85;
+}
 .handoff-signature svg { flex: none; width: 1.875rem; height: auto; color: var(--orange); }
 .handoff-signature strong { font-size: 1.25rem; color: var(--ink-writing); }
+.handoff-signature:is(:hover, :focus-visible) strong { color: var(--ink-terracotta); text-decoration: underline; text-underline-offset: .3em; }
 .handoff .site-footer { padding-top: 3.25rem; }
 .handoff-links { display: flex; flex-wrap: wrap; gap: 0 1.6rem; font-size: 1rem; font-weight: 550; }
 .handoff-links a { display: inline-flex; align-items: center; min-height: 2.75rem; }
