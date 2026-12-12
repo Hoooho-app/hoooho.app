@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import Ecosystem from "./Ecosystem";
-import FamilyHomeStory from "./FamilyHomeStory";
-import { FamilyDates, WalletDates } from "./FamilyDates";
-import { familyApps, products } from "./family-apps";
+import HandoffHome from "./HandoffHome";
+import { WalletDates } from "./FamilyDates";
+import { familyApps } from "./family-apps";
 
 type IconName =
   | "arrow"
@@ -114,22 +113,19 @@ function BrandMark({ className = "" }: { className?: string }) {
   );
 }
 
-function Brand({ cards = false }: { cards?: boolean }) {
+function CardBrand() {
   return (
-    <a className="brand" href={cards ? "/id-cards" : "/"} aria-label={cards ? "护护证件卡包产品首页" : "护护 Hoooho 首页"}>
+    <a className="brand" href="/id-cards" aria-label="护护证件卡包产品首页">
       <BrandMark />
       <span className="brand-word">
         hoooho<span className="brand-period">.</span>
       </span>
-      <span className="brand-chinese">{cards ? "证件卡包" : "护护"}</span>
+      <span className="brand-chinese">证件卡包</span>
     </a>
   );
 }
 
 const walletAssets = "/family-site/card-assets";
-
-const allProducts = "全部 App";
-const categories = [allProducts, ...new Set(products.map(product => product.category))];
 
 function WalletArt() {
   return (
@@ -142,11 +138,9 @@ function WalletArt() {
   );
 }
 
-function Header({ detail = false }: { detail?: boolean }) {
+function CardHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const navLinks = detail
-    ? [["产品介绍", "/id-cards"], ["技术支持", "/id-cards/support"], ["隐私政策", "/id-cards/privacy"]]
-    : [["旗下 App", "/#apps"], ["护护的想法", "/#about"], ["常见问题", "/#faq"]];
+  const navLinks = [["产品介绍", "/id-cards"], ["技术支持", "/id-cards/support"], ["隐私政策", "/id-cards/privacy"]];
   const header = useRef<HTMLElement>(null);
   const navigation = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -176,18 +170,18 @@ function Header({ detail = false }: { detail?: boolean }) {
   return (
     <header className="site-header" ref={header}>
       <div className="header-inner container">
-        <Brand cards={detail} />
-        <nav ref={navigation} className={`main-nav ${menuOpen ? "is-open" : ""}`} aria-label={detail ? "卡包导航" : "护护导航"}>
+        <CardBrand />
+        <nav ref={navigation} className={`main-nav ${menuOpen ? "is-open" : ""}`} aria-label="卡包导航">
           {navLinks.map(([name, href], index) => (
             <a key={href} href={href} onClick={() => setMenuOpen(false)}
               className={index === 0 ? "nav-featured" : undefined}
-              aria-current={detail && index === 0 ? "page" : undefined}>
+              aria-current={index === 0 ? "page" : undefined}>
               {name}{index === 0 && <span className="nav-dot" />}
             </a>
           ))}
         </nav>
-        <a className="header-cta" href={detail ? "/" : "/#apps"}>
-          {detail ? "护护品牌首页" : "发现小美好"}
+        <a className="header-cta" href="/">
+          护护品牌首页
           <Icon name="arrow" size={15} />
         </a>
         <button
@@ -201,262 +195,42 @@ function Header({ detail = false }: { detail?: boolean }) {
         </button>
       </div>
       {menuOpen && <nav className="header-shortcuts" aria-label="更多入口" onClick={() => setMenuOpen(false)}>
-        {detail ? <>
-          <a href="#product-faq">卡包常见问题</a>
-          <a href="/">护护品牌首页</a>
-        </> : <>
-          <a href="/id-cards">护护证件卡包</a>
-          <a href="/#ecosystem">家庭 App 功能清单</a>
-        </>}
+        <a href="#product-faq">卡包常见问题</a>
+        <a href="/">护护品牌首页</a>
       </nav>}
     </header>
   );
 }
 
-function Hero() {
-  return (
-    <section className="hero container" aria-labelledby="hero-title">
-      <div className="hero-copy">
-        <p className="manager-name">
-          <img className="manager-steward" src="/family-site/ink/steward.webp" width="58" height="58" alt="戴单片眼镜和礼帽的胡子管家" />
-          护护家庭管家
-        </p>
-        <h1 id="hero-title">
-          把小事做好，
-          <br />
-          <span>把生活过好。</span>
-        </h1>
-        <p className="hero-description">
-          从证件换新到这一周吃什么，全家的安排一处就能看清。
-        </p>
-        <details className="manager-download">
-          <summary className="button button-primary">
-            下载管家
-            <Icon name="arrow-down" size={17} />
-          </summary>
-          <p>管家下载正在准备中。<a href="#apps">查看旗下 App</a></p>
-        </details>
-      </div>
-      <div className="manager-still-life">
-        <img
-          src="/family-site/ink/hero.webp"
-          width="1000"
-          height="800"
-          alt="戴橙色发夹的妈妈和小胡子爸爸陪女儿在台灯旁翻看家庭日历。"
-          loading="eager"
-        />
-      </div>
-    </section>
-  );
-}
-
-const values = [
-  { icon: "people" as const, title: "从一个人，到一家人", text: "把每一位家人，都放在心上" },
-  { icon: "leaf" as const, title: "简单一点，刚刚好", text: "没有复杂操作，只有贴心日常" },
-  { icon: "shield" as const, title: "你的生活，由你掌握", text: "认真对待每一份信任与隐私" },
-];
-
-function Values() {
-  return (
-    <div className="values container">
-      {values.map((value) => (
-        <div className="value" key={value.title}>
-          <span className="value-icon">
-            <Icon name={value.icon} size={24} />
-          </span>
-          <div>
-            <h3>{value.title}</h3>
-            <p>{value.text}</p>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function AppCollection({ filter, setFilter }: { filter: string; setFilter: (category: string) => void }) {
-  const visible = filter === allProducts ? products : products.filter((product) => product.category === filter);
-  return (
-    <section className="apps-section container" id="apps" aria-labelledby="apps-title">
-      <div className="section-heading">
-        <h2 id="apps-title">日常的每一面，都有照顾。</h2>
-      </div>
-      <div className="collection-toolbar">
-        <div className="category-tabs" role="tablist" aria-label="按 App 类别筛选">
-          {categories.map((category) => (
-            <button
-              key={category}
-              role="tab"
-              aria-selected={filter === category}
-              className={filter === category ? "active" : ""}
-              onClick={() => setFilter(category)}
-            >
-              {category}
-              {category === allProducts && <span>{products.length}</span>}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="app-grid" aria-live="polite">
-        {visible.map((product) => {
-          const ArtFrame = product.href ? "a" : "div";
-          const theme = product.id === "cards" ? "sage" : product.id === "health" ? "peach" : "idea-card";
-          const character = (
-            <img className="app-character" data-character={product.character}
-              src={`/family-site/ink/${product.character}.webp`}
-              width="72" height="72" alt="" loading="lazy" decoding="async" />
-          );
-          return (
-            <article className={`app-card ${theme} ${product.href ? "app-available" : "app-upcoming"}`} key={product.id} data-catalog-app={product.id}>
-              <ArtFrame
-                className={product.href ? "app-art app-art-link" : "app-art"}
-                href={product.href}
-                aria-label={product.href ? `了解${product.name}` : undefined}
-              >
-                <div className="art-topline">
-                  <span className="app-icon">
-                    <img className="product-icon-image" src={product.logo} alt="" width="50" height="50" loading="lazy" decoding="async" />
-                  </span>
-                </div>
-                <div className="cover-scene" aria-hidden="true">
-                  <img className="ink-cover" src={product.illustration} width="510" height="340" alt="" loading="lazy" decoding="async" />
-                  {character}
-                  {product.id === "cards" && (
-                    <img className="ink-cover pocket-edge" src={product.illustration} width="510" height="340" alt="" loading="lazy" decoding="async" />
-                  )}
-                </div>
-              </ArtFrame>
-              <div className="app-card-content">
-                <div className="app-name-row">
-                  <h3>{product.name}</h3>
-                </div>
-                <p>{product.description}</p>
-                <div className="app-card-footer">
-                  {product.downloadUrl ? (
-                    <a className="app-download" href={product.downloadUrl} aria-label={`下载${product.name}`}>
-                      下载 <Icon name="arrow" size={14} />
-                    </a>
-                  ) : <span className="app-coming-soon" lang="en">Coming Soon</span>}
-                </div>
-              </div>
-            </article>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
-function About() {
-  return (
-    <section className="about-section" id="about" aria-labelledby="about-title">
-      <div className="about-inner container">
-        <div className="about-copy">
-          <div className="eyebrow">A LITTLE THOUGHT FROM US</div>
-          <h2 id="about-title">
-            工具可以很小，
-            <br />
-            在意可以很多<span>。</span>
-          </h2>
-          <p>
-            我们相信，好的 App 不必占据生活。
-            <br />
-            它只需在你需要时出现，把一件小事做好，
-            <br />
-            然后，把时间还给你和家人。
-          </p>
-          <div className="about-signature">
-            <BrandMark />
-            <span>少一点操心，多一点在一起。</span>
-          </div>
-        </div>
-        <div className="about-principles">
-          {[
-            {
-              n: "01",
-              title: "从真实的小事出发",
-              text: "找不到的证件、忘记的变化、转眼即逝的成长。每一款 App，都源于一个熟悉的生活瞬间。",
-            },
-            {
-              n: "02",
-              title: "不打扰，也不将就",
-              text: "安静、清晰、恰好够用。少一些不必要的功能，多一些顺手的小细节。",
-            },
-            {
-              n: "03",
-              title: "慢慢做，一直在",
-              text: "不追逐热闹，认真打磨每一个日常。和我们的 App 一起，让照顾成为长久的习惯。",
-            },
-          ].map((item) => (
-            <div className="principle" key={item.n}>
-              <span>{item.n}</span>
-              <div>
-                <h3>{item.title}</h3>
-                <p>{item.text}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-      <Ecosystem />
-    </section>
-  );
-}
-
-const faqs = [
-  {
-    question: "护护是一个 App，还是一个品牌？",
-    answer:
-      "护护 Hoooho 是一个围绕家庭日常的 App 品牌。每款产品专注于一件具体的事，从整理家人的证件、票据，到记录孩子的成长。",
-  },
-  {
-    question: "我需要同时使用所有护护 App 吗？",
-    answer:
-      "不需要。每个 App 都是独立的工具，各有所长。你可以先从当下最需要解决的一件小事开始，例如用证件卡包整理全家人的证件。",
-  },
-  {
-    question: "浏览官网需要注册吗？",
-    answer:
-      "你可以直接浏览官网，了解护护旗下的产品。浏览时无需注册账号或填写家人的资料。",
-  },
-  {
-    question: "在哪里可以了解新 App 的进展？",
-    answer:
-      "在「旗下 App」可以查看每个项目的状态。护护证件卡包已开放产品介绍，标有 Coming Soon 的项目还在筹备中。",
-  },
-];
-
-function FAQ({ compact = false }: { compact?: boolean }) {
+function CardFAQ() {
   const [open, setOpen] = useState<number | null>(0);
-  const items = compact
-    ? [
-        {
-          question: "可以整理哪些类型的证件？",
-          answer:
-            "可以按家人整理身份证、银行卡和护照等常用资料。展开「试用证件查找」，可以切换家人、筛选证件和搜索尾号。",
-        },
-        {
-          question: "这里的证件资料是真实的吗？",
-          answer:
-            "页面展示卡包的 iPhone 运行界面。查找示例中的姓名和号码为虚构资料，你输入的搜索内容仅用于本页筛选。",
-        },
-        {
-          question: "在哪里下载证件卡包？",
-          answer:
-            "当前网站提供产品介绍与交互演示，下载入口仍在准备中。正式开放后，我们会在本页更新经过确认的官方渠道。",
-        },
-      ]
-    : faqs;
+  const items = [
+    {
+      question: "可以整理哪些类型的证件？",
+      answer:
+        "可以按家人整理身份证、银行卡和护照等常用资料。展开「试用证件查找」，可以切换家人、筛选证件和搜索尾号。",
+    },
+    {
+      question: "这里的证件资料是真实的吗？",
+      answer:
+        "页面展示卡包的 iPhone 运行界面。查找示例中的姓名和号码为虚构资料，你输入的搜索内容仅用于本页筛选。",
+    },
+    {
+      question: "在哪里下载证件卡包？",
+      answer:
+        "当前网站提供产品介绍与交互演示，下载入口仍在准备中。正式开放后，我们会在本页更新经过确认的官方渠道。",
+    },
+  ];
   return (
     <section
       className="faq-section container"
-      id={compact ? "product-faq" : "faq"}
+      id="product-faq"
       aria-labelledby="faq-title"
     >
       <div className="faq-heading">
         <div className="eyebrow">A FEW LITTLE ANSWERS</div>
         <h2 id="faq-title">你也许想知道。</h2>
-        <p>关于{compact ? "证件卡包" : "护护"}，再多聊一点。</p>
+        <p>关于证件卡包，再多聊一点。</p>
         <span className="faq-decoration">
           <Icon name="heart" size={56} />
         </span>
@@ -484,52 +258,44 @@ function FAQ({ compact = false }: { compact?: boolean }) {
   );
 }
 
-function Footer({ cards }: { cards: boolean }) {
+function Copyright() {
+  return (
+    <div className="footer-bottom">
+      <span>© {new Date().getFullYear()} Hoooho 护护</span>
+      <span>
+        Made with care, for everyday life.
+        <span className="small-dot" />
+      </span>
+    </div>
+  );
+}
+
+function CardFooter() {
   return (
     <footer className="site-footer">
       <div className="container">
         <div className="footer-main">
           <div>
-            <Brand cards={cards} />
+            <CardBrand />
             <p>好好生活，慢慢护护。</p>
           </div>
-          <nav className="footer-navigation" aria-label={cards ? "卡包页脚导航" : "护护页脚导航"}>
-            {cards ? <>
-              <div>
-                <span>证件卡包</span>
-                <a href="/id-cards">产品介绍</a>
-                <a href="#product-faq">常见问题</a>
-              </div>
-              <div>
-                <span>卡包服务</span>
-                <a href="/id-cards/support">技术支持</a>
-                <a href="/id-cards/privacy">隐私政策</a>
-              </div>
-            </> : <>
-              <div>
-                <span>探索护护</span>
-                <a href="/#apps">旗下 App</a>
-                <a href="/#about">我们的想法</a>
-                <a href="/#faq">常见问题</a>
-              </div>
-              <div>
-                <span>旗下产品</span>
-                <a href="/id-cards">护护证件卡包</a>
-                <a href="/#ecosystem">家庭 App 功能清单</a>
-              </div>
-            </>}
+          <nav className="footer-navigation" aria-label="卡包页脚导航">
+            <div>
+              <span>证件卡包</span>
+              <a href="/id-cards">产品介绍</a>
+              <a href="#product-faq">常见问题</a>
+            </div>
+            <div>
+              <span>卡包服务</span>
+              <a href="/id-cards/support">技术支持</a>
+              <a href="/id-cards/privacy">隐私政策</a>
+            </div>
           </nav>
           <a className="back-top" href="#main-content" aria-label="回到顶部">
             <Icon name="arrow-down" size={20} />
           </a>
         </div>
-        <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} Hoooho 护护</span>
-          <span>
-            Made with care, for everyday life.
-            <span className="small-dot" />
-          </span>
-        </div>
+        <Copyright />
       </div>
     </footer>
   );
@@ -762,22 +528,7 @@ function ProductPage() {
           <Icon name="arrow" size={15} />
         </a>
       </section>
-      <FAQ compact />
-    </main>
-  );
-}
-
-function BrandHome() {
-  const [category, setCategory] = useState(allProducts);
-  return (
-    <main>
-      <Hero />
-      <FamilyHomeStory onShowAllApps={() => setCategory(allProducts)} />
-      <AppCollection filter={category} setFilter={setCategory} />
-      <Values />
-      <FamilyDates />
-      <About />
-      <FAQ />
+      <CardFAQ />
     </main>
   );
 }
@@ -798,11 +549,15 @@ export default function App({ page }: { page: "home" | "cards" }) {
       >
         跳至主要内容
       </a>
-      <Header detail={page === "cards"} />
-      <div id="main-content">
-        {page === "cards" ? <ProductPage /> : <BrandHome />}
-      </div>
-      <Footer cards={page === "cards"} />
+      {page === "cards" ? (
+        <>
+          <CardHeader />
+          <div id="main-content"><ProductPage /></div>
+          <CardFooter />
+        </>
+      ) : (
+        <HandoffHome mark={<BrandMark />} copyright={<Copyright />} />
+      )}
     </>
   );
 }
