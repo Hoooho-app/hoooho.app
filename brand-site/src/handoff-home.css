@@ -256,6 +256,16 @@ html body {
   border-top: 1px solid var(--border-subtle);
 }
 .architecture-notes dt { color: var(--text-primary); font-weight: 600; }
+.handoff-access { border-bottom: 1px solid var(--border-subtle); }
+.handoff-access details { border-top: 1px solid var(--border-subtle); }
+.handoff-access details:last-of-type { border-bottom: 1px solid var(--border-subtle); }
+.handoff-access summary .handoff-note { display: block; margin-top: .25rem; }
+.handoff-access ol { list-style: decimal; padding: 0 0 1.5rem 1.5rem; }
+.handoff-access li + li { margin-top: 1rem; }
+.handoff-access li::marker { color: var(--brand-primary); font-weight: 600; }
+.handoff-access li p { margin-top: .25rem; color: var(--text-secondary); }
+.handoff-access details + h3 { margin-top: 2rem; }
+.handoff-access h3 { margin-bottom: .75rem; }
 .scene-signature { margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--border-subtle); }
 
 /* The numbers and connector belong to the existing ordered list. */
@@ -309,7 +319,7 @@ html body {
 .handoff-invite .handoff-note { margin-top: 1rem; }
 
 .handoff-faq .faq-item, .handoff-faq .faq-item:first-child { border-color: var(--border-subtle); }
-.handoff-faq summary {
+.handoff summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -321,10 +331,10 @@ html body {
   font-weight: 600;
   line-height: 1.65;
 }
-.handoff-faq summary::-webkit-details-marker { display: none; }
-.handoff-faq summary svg { flex: none; color: var(--brand-primary); }
-.handoff-faq [open] summary { color: var(--brand-primary); }
-.handoff-faq [open] .faq-stem { display: none; }
+.handoff summary::-webkit-details-marker { display: none; }
+.handoff summary svg { flex: none; color: var(--brand-primary); }
+.handoff details[open] summary { color: var(--brand-primary); }
+.handoff details[open] .faq-stem { display: none; }
 .handoff-faq .faq-answer {
   color: var(--text-secondary);
   font-size: var(--body-size);
@@ -389,7 +399,7 @@ html body {
   .handoff .button-primary:hover { background-color: var(--brand-accent); color: var(--text-primary); }
   .handoff .handoff-secondary:hover { background-color: var(--bg-secondary); }
   .handoff-pair > div:hover, .architecture-grid article:hover, .scene-grid article:hover { border-color: var(--text-secondary); }
-  .handoff-links a:hover, .handoff-signature:hover, .handoff-faq summary:hover, .handoff-dialog button:hover { color: var(--brand-primary); }
+  .handoff-links a:hover, .handoff-signature:hover, .handoff summary:hover, .handoff-dialog button:hover { color: var(--brand-primary); }
   .handoff-links a:hover, .handoff-signature:hover strong { text-decoration: underline; text-underline-offset: .3em; }
 }
 @media (min-width: 36rem) {

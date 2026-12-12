@@ -120,6 +120,69 @@ function Architecture() {
   );
 }
 
+const assistantGuides = [
+  {
+    title: "4 项 MCP 工具",
+    description: "AI 助手能查什么、整理什么，什么时候可以写入。",
+    entries: [
+      ["查询时期事项", "根据孩子的月龄，列出这个时期要办的事项、子待办和适合办理的时间范围。只查平台预置内容，不读取家庭数据。"],
+      ["把截图或文字整理成事项", "把小红书截图或粘贴的文字拆成事项和子待办草稿，标出说法矛盾或信息缺失的地方。涉及医疗的内容只保留原文，提示咨询医生。"],
+      ["查询家庭事项状态", "“我家疫苗约了吗？”“证件办了没？”你授权助手读取家庭账户后，它才能查询办理状态、负责人和结论备注。"],
+      ["把事项加进家庭账户", "对助手说“加到我家”，先核对清单。你确认后，助手才会写入家庭账户，家人打开 App 就能看到。"],
+    ],
+  },
+  {
+    title: "3 份 Skill 操作手册",
+    description: "告诉助手何时调用工具，拿到结果后怎么处理。",
+    entries: [
+      ["育儿决策支持", "当你说“拿不准”或“不知道听谁的”，助手会列出分歧和选项，不推荐答案。涉及用药、诊断或疫苗选择时，明确提示“请以医生意见为准”。"],
+      ["家庭事项交接", "当你说“帮我加到家里”或“让他也看看”，助手会先请你确认，再把事项写入家庭账户。家里谁有空谁做，助手不会默认分给妈妈或爸爸。"],
+      ["非结构化信息转清单", "收到截图或大段文字时，助手先列出事项和子待办草稿。原文没说清楚的地方会标出来，留给你补充。助手不把猜测当事实，你确认后才保存。"],
+    ],
+  },
+];
+
+function DisclosureIcon() {
+  return <LineIcon><path d="M5 12h14" /><path className="faq-stem" d="M12 5v14" /></LineIcon>;
+}
+
+function AssistantAccess() {
+  return (
+    <section id="ai-assistants" className="container handoff-block handoff-split handoff-access" aria-labelledby="access-title">
+      <div>
+        <p className="handoff-caption">平台对接中</p>
+        <h2 id="access-title"><span>为 AI 助手准备的</span><wbr /><span>育儿协作能力</span></h2>
+        <p className="handoff-intro">护护正在把接手包的核心能力整理成 AI 助手能用的工具和操作手册。接入后，0–3 岁孩子的家长可以直接问常用的助手“孩子满 6 个月了，最近有哪些事要办？”</p>
+      </div>
+      <div>
+        {assistantGuides.map(({ title, description, entries }) => (
+          <details key={title}>
+            <summary>
+              <span>{title}<span className="handoff-note">{description}</span></span>
+              <DisclosureIcon />
+            </summary>
+            <ol>
+              {entries.map(([name, text]) => (
+                <li key={name}><strong>{name}</strong><p>{text}</p></li>
+              ))}
+            </ol>
+          </details>
+        ))}
+        <h3>首版范围与边界</h3>
+        <dl className="architecture-notes">
+          <div><dt>首版支持</dt><dd>查询预置的时期事项、整理截图和粘贴的文字。读取家庭事项状态需要授权，写入家庭账户需要你确认。</dd></div>
+          <div><dt>后续版本</dt><dd>解析网页链接、视频和语音。通过助手发起社区投票、整理中立摘要。支持多位照顾者，细分家庭协作权限。</dd></div>
+          <div><dt>不做什么</dt><dd>不做医疗诊断，不推荐用药，不替你做决定。未经你确认，不写入家庭账户。</dd></div>
+        </dl>
+      </div>
+      <div>
+        <h3>怎么接入</h3>
+        <p className="handoff-note">护护首版将提供标准 MCP Server 和 Skill 描述文件。支持 MCP 协议的 AI 助手平台完成接入后，就能发现并调用相应工具。具体可用范围以实际发布为准。</p>
+      </div>
+    </section>
+  );
+}
+
 function Scenarios() {
   return (
     <section className="container handoff-block" id="apps" aria-labelledby="scenes-title">
@@ -249,7 +312,7 @@ function Questions() {
           <details key={question} className="faq-item" open={index === 0}>
             <summary>
               {question}
-              <LineIcon><path d="M5 12h14" /><path className="faq-stem" d="M12 5v14" /></LineIcon>
+              <DisclosureIcon />
             </summary>
             <p className="faq-answer">{answer}</p>
           </details>
@@ -339,6 +402,7 @@ export default function HandoffHome({ mark, copyright }: { mark: ReactNode; copy
         <Assistant />
         <Square />
         <Architecture />
+        <AssistantAccess />
         <Scenarios />
 
         <section id="family-rhythm" className="handoff-perspectives" aria-label="妈妈和爸爸的视角">
@@ -383,6 +447,7 @@ export default function HandoffHome({ mark, copyright }: { mark: ReactNode; copy
             <a href="#assistant">助手</a>
             <a href="#square">广场</a>
             <a href="#ecosystem">接手包的架构</a>
+            <a href="#ai-assistants">AI 助手接入</a>
             <a href="#subscription">订阅边界</a>
             <a {...waitlistLink}>加入等待名单</a>
           </nav>
