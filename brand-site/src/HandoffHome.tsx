@@ -8,9 +8,9 @@ const waitlist = "mailto:" + contact + "?subject=" + encodeURIComponent("申请�
 const architecture = [
   {
     icon: <path d="m3 10 8-6.3a1.6 1.6 0 0 1 2 0l8 6.3v9a2 2 0 0 1-2 2h-4v-5a3 3 0 0 0-6 0v5H5a2 2 0 0 1-2-2Z" />,
-    question: "谁来接",
+    question: "谁能一起看",
     title: "一个家庭空间",
-    text: "孩子的档案放在私有家庭空间里。家人只能看到分享给自己的接手单，敏感信息需要单独授权。后续会根据试用反馈，逐步支持奶奶、外婆等照顾者参与。",
+    text: "爸妈在同一个私有家庭空间里管理孩子档案，按共享范围查看清单。敏感信息单独授权。后续版本会支持奶奶、外婆等照顾者加入。",
     keywords: "私有 · 家庭共享 · 按需授权",
   },
   {
@@ -23,7 +23,7 @@ const architecture = [
     ),
     question: "现在需要什么",
     title: "一条0–3岁年龄线",
-    text: "从备孕、孕期到孩子3岁，按阶段推荐接手单。刚出生时要准备的东西，和学走路时不一样。孩子长大，接手单也跟着变。",
+    text: "从备孕、孕期到孩子3岁，按阶段推荐接手单。孩子长大，清单也跟着变。你只需要看眼前这个阶段要准备什么。",
     keywords: "备孕到3岁 · 按阶段推荐 · 跟着孩子长大",
   },
   {
@@ -35,14 +35,14 @@ const architecture = [
     ),
     question: "拿到手怎么做",
     title: "一套接手单",
-    text: "每个场景一张单，写清步骤、东西在哪、要留意什么、什么情况叫妈妈。从“待接单”到“已完成”，两个人都知道事情到了哪一步。",
-    keywords: "一场景一单 · 步骤可执行 · 状态可见",
+    text: "每个场景一张接手单，写清步骤、物品位置、注意点和什么情况要问妈妈。清单只有三种状态，未开始、进行中、已完成。",
+    keywords: "一场景一单 · 步骤可执行 · 状态极简",
   },
   {
     icon: <path d="M3 4.5h4V20H3zM7 4.5h4V20H7zM3 9h4m0 7h4m2-10.4 4.15-1.1L21 18.9 16.85 20zM15.8 16l4.15-1.1" />,
     question: "下次怎么省事",
     title: "一个持续更新的模板库",
-    text: "官方模板按年龄和场景持续更新。妈妈可以把“我家的做法”存成模板，下次直接用。先服务0–3岁家庭，未来也能沿用这套结构照顾老人或宠物。",
+    text: "官方模板按年龄和场景持续更新。也可以从广场拷一份清单，或从助手草稿开始。订阅后可将定稿存为我家模板，下次直接复用。",
     keywords: "官方模板 · 我家模板 · 可扩展",
   },
 ];
@@ -51,37 +51,37 @@ const scenes = [
   {
     cue: "今晚，妈妈需要休息",
     title: "生病夜接手单",
-    text: "妈妈生病、加班，或只是想歇一晚。爸爸按孩子这个阶段的作息，看看几点哄睡、睡袋放在哪儿、什么情况需要叫妈妈。",
+    text: "妈妈生病、加班，或只是想歇一晚。爸爸按孩子这个阶段的作息，看看几点哄睡、睡袋放在哪儿、什么情况要问妈妈。",
   },
   {
     id: "family-dates",
-    cue: "后续规划 · 首版暂不提供",
+    cue: "后续版本 · 首版暂不提供",
     title: "证件查验接手单",
-    text: "未来，孩子的出行证件可以集中在一处。出发前，爸爸能逐项核对妈妈分享的证件，看看还缺哪份、哪份快到期。",
+    text: "未来，孩子的出行证件可以集中在一处。出发前，爸爸也能查看共享的证件，逐项核对还缺哪份、哪份快到期。",
   },
   {
     cue: "每天重复的小事",
     title: "出门与睡前接手单",
-    text: "给孩子洗澡前，先拿好浴巾和睡衣。睡前的单子写清物品位置和先后顺序。要出门时，换一张单核对出门包。",
+    text: "洗澡前拿好浴巾和睡衣，睡前读一本绘本。出门时换一张单核对出门包。先做什么、东西在哪儿、什么情况问妈妈，单子上都写清楚。",
   },
 ];
 
 const steps = [
-  ["妈妈交单", "选一个睡前模板，把“我家的做法”填一次。比如，睡衣在衣柜第二层，洗完澡再读一本绘本。"],
-  ["爸爸接单", "在待接单里看到“今晚你来”，点“我来接单”。这会儿谁负责，两个人都知道。"],
-  ["照着单子做", "拿好睡衣，洗澡，读绘本。做完一项勾一项。东西找不到就标记，拿不准时可以点“叫妈妈”。"],
-  ["做完回执", "爸爸选“已完成”“部分完成”或“需要补充”，提交回执。妈妈收到通知，有需要再补一句。"],
+  ["妈妈丢进来", "保存的小红书截图、微信群里的文字，随手放进接手包。"],
+  ["助手拆成草稿", "把同类的内容放在一起，逐条列出来。哪几条说法不同，助手会标出来。"],
+  ["妈妈拍板", "删掉不需要的，补上“我家放哪儿”，定下最终清单，和爸爸共享。"],
+  ["爸爸逐项 check", "打开同一张接手单，做完一项勾一项。拿不准就标记“问一下”，勾完就好。"],
 ];
 
-const firstVersion = "首版将提供家庭空间、孩子档案、3–5张官方接手单、交单、接单、回执和基础提醒。";
-const later = "证件查验、更多照顾者参与等，会根据家庭试用反馈逐步加入。";
+const firstVersion = "第一版包括家庭空间、孩子档案和3–5张官方接手单。妈妈可以用助手拆解截图和文字，也能从广场拷贝成品清单。妈妈拍板后，爸爸在共享清单上逐项勾选。";
 const faqs = [
-  ["这是给妈妈用的还是给爸爸用的？", "两个人都能用。妈妈用来“交出去”，爸爸用来“接得住”。"],
-  ["它和家庭记录 App 有什么不同？", "记录是事后，接手是当下。接手单让两个人知道，这件事现在谁来做、怎么做。"],
-  ["适合多大的孩子？", "第一版先从0–3岁家庭最常遇到的几个场景开始，比如出门和哄睡。后续会按阶段逐步补充，覆盖从备孕、孕期到孩子3岁的不同需要。"],
-  ["以后会有老人、宠物等场景吗？", "先把0–3岁家庭的日常接手做好。未来，同样的接手单也可以用于照顾老人或宠物。"],
-  ["第一版会有什么？", firstVersion + later],
-  ["会替代医生或育儿专家吗？", "不会。接手包只帮助家庭协作和日常执行，不做医疗诊断。"],
+  ["这是给妈妈用的还是给爸爸用的？", "两个人都能用。先帮妈妈把不同说法理清楚，定下我家的做法。爸爸拿到接手单，照着逐项勾选就好。"],
+  ["它和家庭记录 App 有什么不同？", "记录留住的是已经发生的事。接手单写的是眼前这件事谁来做、怎么做，还有哪一步没做完。"],
+  ["它和育儿社区有什么不同？", "在社区里，你可以看到很多人的做法。接手包帮你把不同说法放在一起比对，最后留下适合自己家的一张清单。你拍板，才算数。"],
+  ["适合多大的孩子？", "优先服务有0–3岁孩子的家庭。第一版先从几个常见场景开始，再按阶段补充从备孕、孕期到孩子3岁的接手单。"],
+  ["助手会替我做决定吗？", "不会。助手只帮你拆解、分组，标出互相矛盾或没说清楚的地方。你来决定哪些写进清单。助手也不做医疗判断。"],
+  ["第一版会有什么？", firstVersion + "待决投票即将上线。链接、视频和语音解析，以及多照顾者协作，将在后续版本加入。"],
+  ["会替代医生或育儿专家吗？", "不会。我们只帮助家庭整理信息、分工和执行，不做医疗诊断。社区经验不能替代专业医疗建议。"],
 ];
 
 function LineIcon({ children }: { children: ReactNode }) {
@@ -99,7 +99,7 @@ function Architecture() {
       <div className="container handoff-block">
         <p className="handoff-caption">产品规划</p>
         <h2 id="architecture-title">接手包是怎么搭起来的</h2>
-        <p className="handoff-intro">四个部分都围绕一张接手单。你不用先学会所有功能，从眼前的一件事开始就好。</p>
+        <p className="handoff-intro">四个部分围绕一张接手单。先看这个阶段需要什么，再把适合我家的做法留下来。</p>
         <div className="architecture-grid">
           {architecture.map(({ icon, question, title, text, keywords }) => (
             <article key={title}>
@@ -110,11 +110,10 @@ function Architecture() {
             </article>
           ))}
         </div>
-        <p className="architecture-summary">家庭空间把人连在一起，年龄线帮你找到当下的需要。接手单写清怎么做，模板库留住我家的做法。</p>
+        <p className="architecture-summary">家庭空间把家人连在一起，年龄线帮你找到当下的需要。助手和广场帮你理出接手单，模板库留住我家的做法。</p>
         <dl className="architecture-notes">
-          <div><dt>App 入口</dt><dd>接手、接手单、模板库、我的</dd></div>
-          <div><dt>第一版</dt><dd>{firstVersion}</dd></div>
-          <div><dt>后续规划</dt><dd>{later}老人、宠物照顾是更远的方向。</dd></div>
+          <div><dt>App 入口</dt><dd>现在、广场、清单、我的</dd></div>
+          <div><dt>第一版</dt><dd>家庭空间、孩子档案、3–5张官方接手单、共享清单、截图和文字拆解、广场成品清单拷贝。</dd></div>
         </dl>
       </div>
     </section>
@@ -132,7 +131,7 @@ function Scenarios() {
             <p className="handoff-caption">{cue}</p>
             <h3>{title}</h3>
             <p>{text}</p>
-            <p className="scene-signature">妈妈交单，爸爸接单。</p>
+            <p className="scene-signature">妈妈拍板，爸爸执行。</p>
           </article>
         ))}
       </div>
@@ -144,15 +143,99 @@ function Walkthrough() {
   return (
     <section id="how-it-works" className="container handoff-block handoff-split handoff-flow" aria-labelledby="flow-title">
       <div id="family-agenda">
-        <h2 id="flow-title">一张接手单，<br />从交单到回执。</h2>
-        <p className="handoff-intro">以今晚的睡前接手单为例。</p>
+        <h2 id="flow-title"><span>妈妈拍板，</span><wbr /><span>爸爸执行。</span></h2>
+        <p className="handoff-intro">不用接单，不用回执，勾完就好。</p>
       </div>
       <ol>
         {steps.map(([title, text]) => (
           <li key={title}><h3>{title}</h3><p>{text}</p></li>
         ))}
       </ol>
-      <p className="handoff-conclusion">谁来做、怎么做，不用再翻聊天记录。</p>
+      <p className="handoff-conclusion">同一屋檐下，两个人看同一张清单，做到哪一步都看得见。</p>
+    </section>
+  );
+}
+
+function Assistant() {
+  return (
+    <section id="assistant" className="handoff-assistant" aria-labelledby="assistant-title">
+      <div className="container handoff-block handoff-split">
+        <div>
+          <p className="handoff-caption">助手</p>
+          <h2 id="assistant-title"><span>把截图变成一张</span><wbr /><span>能 check 的清单。</span></h2>
+          <p className="handoff-intro">助手只帮你把分歧摆清楚，不判断对错，也不替代医生。拍板权在你手里。</p>
+        </div>
+        <ul className="handoff-lines">
+          <li>
+            <h3>把散落的信息分组</h3>
+            <p>放入小红书截图，粘贴微信群里的文字。助手把入园要带的衣物、用品和要办的事分组，逐条列成草稿。</p>
+          </li>
+          <li>
+            <h3>标出说法不同的地方</h3>
+            <p>一份攻略说带两套换洗衣服，另一份只写了一套。助手把两种说法放在一起，也会标出原文没写清楚的地方，留给你确认。</p>
+          </li>
+          <li>
+            <h3>由妈妈定下我家的做法</h3>
+            <p>跟老师确认后，你把这一条改成“带两套换洗衣服，在衣柜第二层”。爸爸照着这条准备就好。</p>
+          </li>
+        </ul>
+        <div className="handoff-scope">
+          <p className="handoff-note"><strong>第一版支持截图和文字</strong>，可放入图片或粘贴文字。链接、视频和语音解析将在后续版本加入。</p>
+          <p className="handoff-keywords">截图拆解 · 矛盾识别 · 妈妈确认</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Square() {
+  return (
+    <section id="square" className="container handoff-block handoff-square" aria-labelledby="square-title">
+      <p className="handoff-caption">广场</p>
+      <h2 id="square-title"><span>别人家拍板过的清单，</span><wbr /><span>直接拷。</span></h2>
+      <p className="handoff-intro">在广场的“妈妈帮”分区，看看有过相同经历的家庭怎么选。适合自己家的部分，留下来就好。</p>
+      <div className="handoff-pair">
+        <div>
+          <h3>成品清单</h3>
+          <p>待产包、过敏期食谱、入园准备，都可以从别人家分享的清单开始。拷贝到我家，删掉用不上的，再补上自家需要的东西。</p>
+        </div>
+        <div>
+          <h3>待决投票<span className="handoff-badge">即将上线</span></h3>
+          <p>入园用背包还是手提袋？把说法不同的截图放在一起，发起“帮我选”。过来人可以投票、留言。助手把不同选择的理由整理成一份中立摘要，最后由你拍板。</p>
+        </div>
+      </div>
+      <p className="handoff-note">社区经验不构成医疗建议。涉及用药和诊断，请咨询专业医生。</p>
+    </section>
+  );
+}
+
+function Subscription() {
+  return (
+    <section id="subscription" className="container handoff-block handoff-subscription" aria-labelledby="subscription-title">
+      <p className="handoff-caption">订阅边界</p>
+      <h2 id="subscription-title"><span>免费能做什么，</span><wbr /><span>订阅多什么。</span></h2>
+      <p className="handoff-intro">同一屋檐下，爸妈免费共享清单。妈妈拍板，爸爸逐项 check。</p>
+      <div className="handoff-pair">
+        <div>
+          <h3>免费</h3>
+          <ul>
+            <li>爸妈两位成员，1–2个孩子。</li>
+            <li>使用基础模板，妈妈整理、共享清单，爸爸逐项勾选。</li>
+            <li>每月可用助手拆解 3 次，支持图片和文字。</li>
+            <li>浏览广场的成品清单，拷贝到我家。</li>
+          </ul>
+        </div>
+        <div>
+          <h3>订阅<span className="handoff-badge">分阶段开放</span></h3>
+          <ul>
+            <li>更多照顾者和孩子，实时推送与异地协作。</li>
+            <li>全量模板库、我家模板复用、到期提醒和日历视图。</li>
+            <li>助手拆解不限次数，还能让助手把清单改成我家的版本。链接、视频和语音解析将在后续版本加入。</li>
+            <li>发起投票与查看助手摘要（即将上线）。</li>
+          </ul>
+        </div>
+      </div>
+      <p className="handoff-note">首版先支持爸妈一起用。多照顾者、异地协作和提醒等订阅功能将在后续版本陆续开放。</p>
     </section>
   );
 }
@@ -192,47 +275,52 @@ export default function HandoffHome({ mark, copyright }: { mark: ReactNode; copy
       <main id="main-content">
         <section className="handoff-hero" aria-labelledby="hero-title">
           <div className="container">
-            <p className="brand handoff-brand">{mark}<strong>接手包</strong><span>家庭接手工具</span></p>
-            <h1 id="hero-title">妈妈交出去，<br /><span>爸爸<em>接得住</em>。</span></h1>
-            <p className="handoff-description">睡前先做什么？睡衣放在哪儿？<span>爸爸拿到接手单，就能照着做。</span><span>为有0–3岁孩子的家庭准备。</span></p>
+            <p className="brand handoff-brand">{mark}<strong>接手包</strong><span>帮妈妈拍板，让爸爸执行</span></p>
+            <h1 id="hero-title">妈妈拍板，<br /><span>爸爸执行。</span></h1>
+            <p className="handoff-description">
+              <span>信息你来收，<wbr />纠结我们帮你理，<wbr />单子他来执行。</span>
+              <span>帮0–3岁孩子的妈妈理清分歧，<wbr />把截图和文字变成一张接手单，<wbr />爸爸照着逐项 check。</span>
+            </p>
             <div className="handoff-actions">
               <a className="button button-primary" {...waitlistLink}>加入等待名单</a>
-              <a className="button handoff-secondary" href="#how-it-works">看看接手单怎么工作</a>
+              <a className="button handoff-secondary" href="#how-it-works">看看它怎么工作</a>
             </div>
           </div>
         </section>
 
         <section className="container handoff-block handoff-split handoff-problem" aria-labelledby="problem-title">
-          <h2 id="problem-title">很多爸爸不是不想帮，<br />是不知道从哪下手。</h2>
-          <ul>
-            <li>孩子哭了，妈妈熟悉他的习惯，知道他可能是饿了、困了，还是不舒服。爸爸常常只能问一句“怎么了？”</li>
-            <li>出门包里带什么、洗澡前备好什么、睡前先做什么，完整的顺序都在妈妈脑子里。</li>
-            <li>爸爸想接手，又怕做错、怕添乱。来回问了几遍，最后还是妈妈自己来。</li>
-            <li>妈妈盼着有一次，能放心地说“这件事，我可以交出去了”。</li>
+          <h2 id="problem-title"><span>妈妈最累的，不是做，</span><wbr /><span>是不知道该听谁的。</span></h2>
+          <ul className="handoff-lines">
+            <li>入园要带几套换洗衣服？小红书上说两套，B站视频里说一套就够，微信群里又是另一份清单。截图存了一堆，最后还是妈妈一个人比对。</li>
+            <li>准备待产包、安排疫苗接种、准备入园，攻略看得越多，越难决定自己家该怎么做。</li>
+            <li>爸爸想帮忙，却不知道从哪儿下手，怕做错。妈妈想交出去，又得从头解释一遍。</li>
+            <li>妈妈盼着的是能放心地说“这件事我想清楚了，他可以照着做”。</li>
           </ul>
-          <p className="handoff-conclusion">分担的难点，常常在于“怎么接”。</p>
+          <p className="handoff-conclusion">分担最难的一步，是把纠结的事变成一张能执行的单。</p>
         </section>
 
         <section id="about" className="handoff-why" aria-labelledby="why-title">
           <div className="container handoff-block">
             <h2 id="why-title">为什么做接手包</h2>
             <p>很多家庭都想一起分担。可有些事天天在做，家里却只有一个人知道怎么做。</p>
-            <p>接手包把这些经验变成爸爸能照着做的接手单。妈妈不用再讲一遍，爸爸也知道从哪一步开始。</p>
-            <p>这件事说清楚了，分担才会真的发生。</p>
+            <p>接手包先帮妈妈把散落各处的信息放在一起，看清分歧。妈妈定下我家的做法，爸爸就能照着接手单一步步做。</p>
+            <p>妈妈交出去，爸爸接得住。</p>
             <blockquote>我们相信，家不是一个人扛出来的，而是在同一个屋檐下，携手与协作，把日子一件件接过来。</blockquote>
           </div>
         </section>
 
+        <Walkthrough />
+
         <section className="container handoff-block handoff-definition" aria-labelledby="definition-title">
-          <h2 id="definition-title"><span>它不教你育儿，</span><wbr /><span>它帮你接手。</span></h2>
-          <p className="handoff-intro">接手包里，一个场景一张接手单。妈妈交单，爸爸接单。</p>
+          <h2 id="definition-title"><span>它不教你育儿，</span><wbr /><span>它帮你拍板。</span></h2>
+          <p className="handoff-intro">接手包里，一个场景一张接手单。妈妈拍板，爸爸执行。</p>
           <div className="handoff-pair">
             <div>
               <h3>是什么</h3>
               <ul>
-                <li>一套爸爸能直接照着做的接手单。</li>
-                <li>一个家庭接手工具，帮妈妈把熟悉的步骤、物品位置和注意点写清楚。</li>
-                <li>让“今晚我来”真正落到行动上的第一步。</li>
+                <li>帮妈妈从一堆说法里理出分歧，把决定写成清单的工具。</li>
+                <li>让爸爸知道先做什么、东西在哪儿的家庭接手工具。</li>
+                <li>爸妈共享一张接手单，做完一项勾一项。</li>
               </ul>
             </div>
             <div>
@@ -241,40 +329,44 @@ export default function HandoffHome({ mark, copyright }: { mark: ReactNode; copy
                 <li>不是育儿百科。</li>
                 <li>不是成长记录工具。</li>
                 <li>不包办全家的管理事务。</li>
+                <li>不要求爸爸打卡或写回执。</li>
                 <li>不替代医生，也不做医疗判断。</li>
               </ul>
             </div>
           </div>
         </section>
 
+        <Assistant />
+        <Square />
         <Architecture />
         <Scenarios />
-        <Walkthrough />
 
-        <section id="family-rhythm" className="handoff-perspectives" aria-label="爸爸和妈妈的视角">
+        <section id="family-rhythm" className="handoff-perspectives" aria-label="妈妈和爸爸的视角">
           <div className="container handoff-block handoff-pair">
             <div>
-              <h2>给爸爸的</h2>
-              <p>你不用突然变成“完美爸爸”。妈妈需要休息的时候，你知道下一步做什么，就能接过来。</p>
-              <blockquote>“这次，我真的帮上了。”</blockquote>
+              <h2>给妈妈的</h2>
+              <p>你不用再一个人来回比对，也不用把每件事都解释一遍。把散落各处的截图放进来，助手帮你理清分歧。你拍板，剩下的交给他。</p>
+              <blockquote>“这件事，终于可以交出去了。”</blockquote>
             </div>
             <div>
-              <h2>给妈妈的</h2>
-              <p>你不用每次都从头教一遍。把家里的做法写进一张接手单，下次就可以直接交出去。</p>
-              <blockquote>“这件事，终于可以交出去了。”</blockquote>
+              <h2>给爸爸的</h2>
+              <p>你不用突然变成“完美爸爸”。妈妈拍板之后，打开清单就知道下一步做什么。做完一项，勾一项。</p>
+              <blockquote>“这次，我真的帮上了。”</blockquote>
             </div>
           </div>
         </section>
 
         <section className="container handoff-block handoff-boundary" aria-labelledby="boundary-title">
           <h2 id="boundary-title"><span>我们只做“接手”，</span><wbr /><span>不做“诊断”。</span></h2>
-          <p>接手包帮助家人分工，把日常小事交代清楚。<span>它不提供医疗诊断，不替代医生建议。</span><span>遇到健康问题，请咨询专业医生。</span></p>
+          <p>接手包帮家人把信息理成清单，把日常分工说清楚。<span>它不提供医疗诊断，不替代医生建议。</span><span>广场里的社区经验不构成医疗建议，涉及用药和诊断请咨询专业医生。</span></p>
         </section>
+
+        <Subscription />
 
         <section id="family-membership" className="handoff-invite" aria-labelledby="invite-title">
           <div className="container handoff-block">
-            <h2 id="invite-title"><span>先让一件小事，</span><wbr /><span>真正交出去。</span></h2>
-            <p>加入等待名单，第一时间体验“爸爸拿到接手单就能接手”的家庭协作方式。</p>
+            <h2 id="invite-title"><span>先让一件纠结的事，</span><wbr /><span>变成一张能执行的单。</span></h2>
+            <p>加入等待名单，第一时间体验“妈妈拍板、爸爸执行”的家庭接手方式。</p>
             <a className="button button-primary" {...waitlistLink}>加入等待名单</a>
             <p className="handoff-note">不需要改变谁，只需要把“怎么接”说清楚。</p>
           </div>
@@ -284,18 +376,21 @@ export default function HandoffHome({ mark, copyright }: { mark: ReactNode; copy
       </main>
       <footer className="site-footer">
         <div className="container">
-          <a className="handoff-signature" href="#ecosystem" aria-describedby="architecture-title">{mark}<span><strong>接手包</strong> · 让同一个屋檐下的携手与协作，从一张接手单开始。</span></a>
+          <a className="handoff-signature" href="#ecosystem" aria-describedby="architecture-title">{mark}<span><strong>接手包</strong> · 帮妈妈拍板，让爸爸执行。<wbr />让同一个屋檐下的携手与协作，从一张接手单开始。</span></a>
           <nav className="handoff-links" aria-label="页脚导航">
             <a href="#apps">接手单</a>
+            <a href="#how-it-works">核心闭环</a>
+            <a href="#assistant">助手</a>
+            <a href="#square">广场</a>
             <a href="#ecosystem">接手包的架构</a>
-            <a href="#how-it-works">怎么工作</a>
-            <a href="#about">为什么做接手包</a>
+            <a href="#subscription">订阅边界</a>
             <a {...waitlistLink}>加入等待名单</a>
           </nav>
           <nav className="handoff-links handoff-services" aria-label="已有服务">
             <a href="/id-cards">证件卡包</a>
             <a href="/id-cards/support">卡包技术支持</a>
             <a href="/id-cards/privacy">卡包隐私政策</a>
+            <a href="#about">为什么做接手包</a>
             <a href="#faq">常见问题</a>
             <a href="#main-content">回到顶部</a>
           </nav>
