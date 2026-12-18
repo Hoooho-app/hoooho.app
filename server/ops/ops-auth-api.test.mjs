@@ -64,6 +64,7 @@ test('all Operations APIs share the same owner-only authorization', async () => 
     assert.equal((await publicProfile.json()).metrics.books, 3)
     assert.equal((await json(`${base}/api/ops/capabilities`)).status, 401)
     const protectedRequests = [
+      ['/api/ops/project-board','GET'], ['/api/ops/project-board','POST',{ type: 'add', version: 0, id: 'example', title: '核对清单', important: false, projectId: 'ops' }],
       ['/api/ops/capabilities', 'GET'], ['/api/ops/capabilities/search', 'POST', {query:'合成孩子没测体温'}], ['/api/ops/capabilities/evaluate', 'POST'], ['/api/ops/capabilities/sources/fund-patient', 'GET'],
       ['/api/ops/capture/runtime', 'GET'], ['/api/ops/services', 'GET'], ['/api/ops/settings', 'GET'], ['/api/ops/settings', 'PATCH', { reminders: { noticeDays: 30, warningDays: 7, criticalDays: 3, quotaWarningPercent: 20, quotaCriticalPercent: 5 } }], ['/api/ops/versions', 'GET'],
       ['/api/ops/overview', 'GET'], ['/api/ops/overview/viewed', 'POST', { id: `feedback:${createdFeedback.id}:0` }],

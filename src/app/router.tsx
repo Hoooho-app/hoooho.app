@@ -40,6 +40,7 @@ export const router = createBrowserRouter(visibleRoutes([
     children: [
       { lazy: lazyPage(() => import('../pages/Ops/Layout'), 'OpsLayout'), children: [
         { path: '/ops', lazy: lazyPage(() => import('../pages/Ops/Overview'), 'OpsOverviewPage') },
+        { path: '/ops/projects', lazy: lazyPage(() => import('../pages/Ops/Projects'), 'OpsProjectsPage') },
         { path: '/ops/billing', lazy: lazyPage(() => import('../pages/Ops'), 'OpsPage') },
         { path: '/ops/feedback', lazy: lazyPage(() => import('../pages/Ops/Feedback'), 'OpsFeedbackPage') },
         { path: '/ops/services', lazy: lazyPage(() => import('../pages/Ops/Modules'), 'OpsServicesPage') },
