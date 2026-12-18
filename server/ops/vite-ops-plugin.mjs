@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { CaptureWorkerClient, handleCaptureApi } from './capture-worker-client.mjs'
 import { OpsWorkspaceService } from './workspace-service.mjs'
+import { ProjectBoard } from './project-board.mjs'
 import { createBillingCollectors } from './capture-collectors.mjs'
 import { parseJsonObject } from '../json-input.mjs'
 import { OPS_SNAPSHOT_REQUEST_MAX_LENGTH, OpsService, assertOpsAccess } from './ops-service.mjs'
@@ -35,6 +36,7 @@ export function opsApiPlugin(options = {}) {
   const capabilities = new CapabilityService({ dataDirectory: options.dataDirectory ?? authConfig.dataDirectory })
   const captureWorker = options.captureWorker ?? new CaptureWorkerClient()
   const workspace = options.workspace ?? new OpsWorkspaceService({ dataDirectory: options.dataDirectory ?? authConfig.dataDirectory, captureWorker })
+  const projectBoard = new ProjectBoard({ dataDirectory: options.dataDirectory ?? authConfig.dataDirectory })
   const capture = createBillingCollectors({ worker: captureWorker })
   const service = options.service ?? new OpsService({ dataDirectory: options.dataDirectory ?? authConfig.dataDirectory, collectors: options.collectors ?? capture.collectors, collectorStatus: capture.status, beforeCollection: () => captureWorker.refreshMetadata(), getConnectedFields: item => Object.keys(captureWorker.profile(item.id)?.fields || {}), getReminderRules: async () => (await workspace.settings()).reminders })
   const resources = usageService({ ...authConfig, ...options })
@@ -51,6 +53,7 @@ export function opsApiPlugin(options = {}) {
       const payload = token ? tokens.verify(token) : null
       if (!payload) throw Object.assign(new Error('登录状态无效或已过期'), { status: 401, code: 'UNAUTHORIZED' })
       assertOpsAccess(payload, { ownerEmail })
+      if (await projectBoard.handle(request, response, pathname, readJson, send)) return
       if (pathname === '/api/ops/capabilities' && request.method === 'GET') return send(response, 200, await capabilities.overview())
       if (pathname === '/api/ops/capabilities/search' && request.method === 'POST') return send(response, 200, capabilities.search((await readJson(request)).query))
       if (pathname === '/api/ops/capabilities/evaluate' && request.method === 'POST') return send(response, 200, await capabilities.evaluate())

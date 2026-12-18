@@ -7,6 +7,7 @@ import './workspace.css'
 
 const navigation: { path: string; title: string; icon: MaterialIconName }[] = [
   { path: '/ops', title: 'Overview', icon: 'assignment' },
+  { path: '/ops/projects', title: '项目管理', icon: 'checklist' },
   { path: '/ops/billing', title: '费用监控', icon: 'monitoring' },
   { path: '/ops/resources', title: '资源监控', icon: 'monitoring' },
   { path: '/ops/feedback', title: '反馈中心', icon: 'chat_bubble' },

@@ -49,6 +49,7 @@ import { MedicalSummaryError } from './ai/medical-summary-service.mjs'
 import { SafeAIProviderError } from './ai/providers/provider-config.mjs'
 import { CaptureWorkerClient, handleCaptureApi } from './ops/capture-worker-client.mjs'
 import { OpsWorkspaceService } from './ops/workspace-service.mjs'
+import { ProjectBoard } from './ops/project-board.mjs'
 import { createBillingCollectors } from './ops/capture-collectors.mjs'
 import { OPS_SNAPSHOT_REQUEST_MAX_LENGTH, OpsService, assertOpsAccess, startOpsScheduler } from './ops/ops-service.mjs'
 import { FeedbackService } from './help/feedback-service.mjs'
@@ -137,6 +138,7 @@ const tokens = new TokenService(authConfig.tokenSecret, authConfig.tokenTtlMs)
 const captureWorker = new CaptureWorkerClient()
 await captureWorker.refreshMetadata()
 const opsWorkspace = new OpsWorkspaceService({ ...sharedOptions, captureWorker })
+const projectBoard = new ProjectBoard(sharedOptions)
 const resources = usageService(sharedOptions)
 const stopResourceMonitor = resources.start()
 const billingCollectors = createBillingCollectors({ worker: captureWorker })
@@ -290,6 +292,7 @@ async function handleOps(request, response, pathname) {
   if (!pathname.startsWith('/api/ops')) return false
   const payload = await readAuthPayload(request)
   assertOpsAccess(payload, { ownerEmail: authConfig.opsOwnerEmail })
+  if (await projectBoard.handle(request, response, pathname, readJson, sendJson)) return true
   if (await handleCaptureApi({ request, response, pathname, readJson, send: sendJson, vault: captureWorker, ops, actorId: payload.sub })) return true
   if (pathname === '/api/ops/capabilities' && request.method === 'GET') { sendJson(response, 200, await capabilities.overview()); return true }
   if (pathname === '/api/ops/capabilities/search' && request.method === 'POST') { sendJson(response, 200, capabilities.search((await readJson(request)).query)); return true }
