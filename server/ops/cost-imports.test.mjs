@@ -162,12 +162,31 @@ test('Cloudflare Billing Read paginates, groups the nearest due batch and avoids
   assert.deepEqual(facts.metrics.subscriptionAmount, { currency: 'USD', value: 17.99 })
   assert.equal(facts.metrics.currentCost, undefined)
   assert.equal(facts.metrics.nextChargeAt, undefined)
-  for (const result of [[], [{ ...item, price: 0 }], [item, item], [{ ...item, currency: 'EUR' }], [{ ...item, price: null }]]) {
+  for (const result of [[item, item], [{ ...item, currency: 'EUR' }], [{ ...item, price: null }], [{ id: 'missing-state' }]]) {
     await assert.rejects(collectCostImport('cloudflare', { now, env, fetchImpl: async () => Response.json({ success: true, result }) }),
       { code: 'COST_IMPORT_FORMAT' })
   }
   await assert.rejects(collectCostImport('cloudflare', { now, env, fetchImpl: async () => new Response('', { status: 401 }) }),
     { code: 'AUTH_REQUIRED' })
+})
+
+test('Cloudflare successful empty or free-only lists verify access without inventing costs or dates', async () => {
+  const env = { OPS_CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32), OPS_CLOUDFLARE_BILLING_TOKEN: 'fake' }
+  const read = payload => collectCostImport('cloudflare', { now, env, fetchImpl: async () => Response.json(payload) })
+  const free = { id: 'sub-1', state: 'Provisioned', price: 0 }
+  for (const result of [[], [free]]) {
+    for (const result_info of [null, { page: null, per_page: null, count: null, total_count: null },
+      { page: 1, count: result.length, total_count: result.length }]) {
+      const { facts } = await read({ success: true, result, result_info })
+      assert.match(facts.plan, /按量费用待核验/)
+      assert.deepEqual(facts, { plan: facts.plan, metrics: { plan: { value: facts.plan } } })
+    }
+  }
+  for (const payload of [
+    { success: false, result: [] }, { success: true, result: null }, { success: true, result: [], errors: [{}] },
+    ...[{ count: 1 }, { page: 2 }, { total_count: 1 }, { per_page: 0 }, false].map(result_info =>
+      ({ success: true, result: [], result_info }))
+  ]) await assert.rejects(read(payload), { code: 'COST_IMPORT_FORMAT' })
 })
 
 test('OpenAI organization costs use actual amounts once per UTC bucket, across pages, without inferring credit or charges', async () => {

@@ -198,17 +198,22 @@ async function cloudflare({ env, now, fetchImpl, signal }) {
     if ([401, 403].includes(response.status)) throw fail('AUTH_REQUIRED')
     if (!response.ok) throw fail('COST_IMPORT_FAILED')
     const data = await response.json()
-    check(data.success === true && Array.isArray(data.result))
+    check(data?.success === true && Array.isArray(data.result) &&
+      (data.errors == null || (Array.isArray(data.errors) && data.errors.length === 0)))
     const info = data.result_info
-    if (info) {
-      check(info.page === page && info.count === data.result.length)
+    if (info != null) {
+      check(typeof info === 'object' && !Array.isArray(info))
+      if (info.page != null) check(info.page === page)
+      if (info.count != null) check(info.count === data.result.length)
+      if (info.per_page != null) check(Number.isInteger(info.per_page) && info.per_page > 0 && data.result.length <= info.per_page)
       if (info.total_count != null) {
         count ??= info.total_count
         check(Number.isInteger(count) && count === info.total_count)
       }
     }
     for (const item of data.result) {
-      check(typeof item.id === 'string' && item.id.length && !seen.has(item.id))
+      check(typeof item?.id === 'string' && item.id.trim() && !seen.has(item.id))
+      check(['Trial', 'Provisioned', 'Paid', 'AwaitingPayment', 'Cancelled', 'Failed', 'Expired'].includes(item.state))
       seen.add(item.id)
       if (!['Paid', 'Provisioned'].includes(item.state) || item.rate_plan?.externally_managed ||
           item.rate_plan?.is_contract || item.price === 0) continue
@@ -222,8 +227,12 @@ async function cloudflare({ env, now, fetchImpl, signal }) {
       check(data.result.length > 0)
     } else if (data.result.length < (info?.per_page ?? 50)) break
   }
-  // An empty response or free-only plan says nothing about metered charges.
-  check(renewals.length)
+  // A complete, authenticated list verifies read access even without a
+  // billable subscription. Keep all amounts and payment dates unknown.
+  if (!renewals.length) {
+    const plan = seen.size ? '未找到可计价的直付订阅，按量费用待核验' : '订阅列表为空，按量费用待核验'
+    return { plan, metrics: { plan: { value: plan } } }
+  }
   const first = Math.min(...renewals.map(item => item.end))
   const batch = renewals.filter(item => item.end === first)
   const dueAt = new Date(first).toISOString()
