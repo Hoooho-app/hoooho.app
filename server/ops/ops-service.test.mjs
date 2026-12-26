@@ -10,7 +10,7 @@ const pixel = { name: 'billing.png', type: 'image/png', dataUrl: 'data:image/png
 test('overview counts only enabled sources and uses the Shanghai calendar day', async () => {
   const now = new Date('2026-10-06T00:30:00+08:00')
   const sources = initialBillingSources.map((source, index) => ({ ...source, enabled: index < 2, lastSuccessAt: index === 0 ? '2026-10-05T23:30:00+08:00' : now.toISOString(), status: index === 1 ? 'failed' : index === 2 ? 'relogin' : 'success' }))
-  const service = new OpsService({ store: { read: async () => ({ automationPolicyVersion: 1, sources, snapshots: [], inactiveSources: [] }) } })
+  const service = new OpsService({ store: { read: async () => ({ automationPolicyVersion: 2, sources, snapshots: [], inactiveSources: [] }) } })
   assert.deepEqual((await service.list(now)).summary, { total: 2, updatedToday: 1, relogin: 0, failed: 1 })
   sources[1].lastSuccessAt = 'invalid'
   assert.equal((await service.list(now)).summary.updatedToday, 0)
@@ -73,16 +73,29 @@ test('failed collection preserves the last successful snapshot and records a saf
   assert.doesNotMatch(JSON.stringify(history), /sensitive provider error/)
 })
 
-test('refresh all runs configured collectors sequentially and skips manual sources', async () => {
+test('refresh all runs API collectors sequentially and never attempts a browser or reclassifies email sources', async () => {
   const directory = await mkdtemp(path.join(tmpdir(), 'hoho-billing-'))
   const order = []
-  const collector = async (item) => { order.push(item.id); return { ...pixel, method: item.method } }
-  const service = new OpsService({ dataDirectory: directory, collectors: { 'automatic-screenshot': collector, api: collector } })
-  await service.refreshAll(new Date('2026-09-02T08:00:00+08:00'))
-  assert.deepEqual(order, ['aliyun', 'apple-developer', 'railway', 'railway-volume', 'openai', 'resend', 'cloudflare', 'godaddy-domain', 'github', 'figma', 'chatgpt-codex'])
-  const result = await service.list(new Date('2026-09-02T09:00:00+08:00'))
-  assert.equal(result.summary.updatedToday, 11)
-  assert.equal(result.sources.find((item) => item.id === 'openai').latestSnapshot.method, 'automatic-screenshot')
+  let browserCalls = 0, concurrent = 0, peak = 0
+  const api = async item => {
+    order.push(item.id)
+    peak = Math.max(++concurrent,peak)
+    await new Promise(resolve=>setImmediate(resolve))
+    concurrent--
+    return { origin:'api', facts:{metrics:{currentCost:{value:12, currency:'USD'}}} }
+  }
+  const service = new OpsService({dataDirectory:directory, costEnv:{},
+    collectors:{'automatic-screenshot': async () => { browserCalls++ }, api}})
+  await service.create({name:'Manual', platformUrl:'https://example.test/billing', method:'api', frequency:'manual'})
+  const result = await service.refreshAll(new Date('2026-09-02T08:00:00+08:00'))
+  assert.deepEqual(order, ['aliyun','railway','railway-volume','openai','cloudflare','godaddy-domain','github'])
+  assert.equal(browserCalls,0)
+  assert.equal(peak,1)
+  assert.equal(result.summary.updatedToday,7)
+  assert.deepEqual(result.sources.filter(s=>s.method==='mail').map(s=>s.id),['apple-developer','resend','figma','chatgpt-codex'])
+  const openai = result.sources.find(item=>item.id==='openai')
+  assert.equal(openai.observation.origin,'api')
+  assert.equal(openai.latestSnapshot??null,null)
 })
 
 test('scheduled refresh respects weekly cadence and pauses sources that need login', async () => {

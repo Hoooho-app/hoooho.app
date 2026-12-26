@@ -1,6 +1,7 @@
 import { handleOpsEntry } from './entry-shell.mjs'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
+import { billingIngest, connectionApi } from './cost-connections.mjs'
 import { CaptureWorkerClient, handleCaptureApi } from './capture-worker-client.mjs'
 import { OpsWorkspaceService } from './workspace-service.mjs'
 import { createBillingCollectors } from './capture-collectors.mjs'
@@ -47,6 +48,7 @@ export function opsApiPlugin(options = {}) {
     if (await handleOpsEntry(request, response, { readIndex: async () => server.transformIndexHtml('/ops/billing', await readFile(path.join(server.config.root, 'index.html'), 'utf8')) })) return
     if (!pathname.startsWith('/api/ops')) return next()
     try {
+      if (await billingIngest(request,response,pathname,service,readJson,send)) return
       const token = /^Bearer\s+(.+)$/i.exec(request.headers.authorization ?? '')?.[1]
       const payload = token ? tokens.verify(token) : null
       if (!payload) throw Object.assign(new Error('登录状态无效或已过期'), { status: 401, code: 'UNAUTHORIZED' })
@@ -56,6 +58,7 @@ export function opsApiPlugin(options = {}) {
       if (pathname === '/api/ops/capabilities/evaluate' && request.method === 'POST') return send(response, 200, await capabilities.evaluate())
       const capabilitySource = /^\/api\/ops\/capabilities\/sources\/([a-z0-9-]+)$/.exec(pathname)
       if (capabilitySource && request.method === 'GET') return send(response, 200, readCapabilitySource(capabilitySource[1]))
+      if (await connectionApi(request,response,pathname,service,readJson,send)) return
       if (await handleCaptureApi({ request, response, pathname, readJson, send, vault: captureWorker, ops: service, actorId: payload.sub })) return
       if (pathname === '/api/ops/services' && request.method === 'GET') return send(response, 200, await workspace.services())
       if (pathname === '/api/ops/resources' && request.method === 'GET') return send(response, 200, await resources.overview())

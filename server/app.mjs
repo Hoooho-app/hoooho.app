@@ -47,6 +47,7 @@ import { HealthRecordOrganizationService } from './ai/health-record-organization
 import { AudioTranscriptionService, AudioTranscriptionError } from './ai/audio-transcription-service.mjs'
 import { MedicalSummaryError } from './ai/medical-summary-service.mjs'
 import { SafeAIProviderError } from './ai/providers/provider-config.mjs'
+import { billingIngest, connectionApi } from './ops/cost-connections.mjs'
 import { CaptureWorkerClient, handleCaptureApi } from './ops/capture-worker-client.mjs'
 import { OpsWorkspaceService } from './ops/workspace-service.mjs'
 import { createBillingCollectors } from './ops/capture-collectors.mjs'
@@ -56,7 +57,6 @@ import { OpsOverviewService } from './ops/overview-service.mjs'
 import { HelpService } from './help/help-service.mjs'
 import { helpApi } from './help/help-api.mjs'
 import { FeedbackInterview } from './help/feedback-interview.mjs'
-import { familySiteDocument } from './family-site-routes.mjs'
 import { getStaticContentType } from './static-mime-types.mjs'
 import { validTimeZone } from './time/local-calendar.mjs'
 import { OnlineConsultationService } from './consultations/online-consultation-service.mjs'
@@ -288,8 +288,10 @@ async function readAuthPayload(request) {
 
 async function handleOps(request, response, pathname) {
   if (!pathname.startsWith('/api/ops')) return false
+  if (await billingIngest(request,response,pathname,ops,readJson,sendJson)) return true
   const payload = await readAuthPayload(request)
   assertOpsAccess(payload, { ownerEmail: authConfig.opsOwnerEmail })
+  if (await connectionApi(request,response,pathname,ops,readJson,sendJson)) return true
   if (await handleCaptureApi({ request, response, pathname, readJson, send: sendJson, vault: captureWorker, ops, actorId: payload.sub })) return true
   if (pathname === '/api/ops/capabilities' && request.method === 'GET') { sendJson(response, 200, await capabilities.overview()); return true }
   if (pathname === '/api/ops/capabilities/search' && request.method === 'POST') { sendJson(response, 200, capabilities.search((await readJson(request)).query)); return true }
@@ -1122,7 +1124,7 @@ function getStaticPath(pathname) {
   return filePath === staticDirectory || filePath.startsWith(`${staticDirectory}${path.sep}`) ? filePath : null
 }
 
-async function sendFile(request, response, filePath, revalidate = false) {
+async function sendFile(request, response, filePath) {
   const fileStat = await stat(filePath)
   if (!fileStat.isFile()) return false
 
@@ -1134,7 +1136,7 @@ async function sendFile(request, response, filePath, revalidate = false) {
     'Cache-Control',
     fileName === 'index.html' || fileName === 'sw.js' || fileName.endsWith('.webmanifest')
       ? 'no-store'
-      : revalidate ? 'no-cache' : 'public, max-age=31536000, immutable'
+      : 'public, max-age=31536000, immutable'
   )
   const isVideo = path.extname(filePath).toLowerCase() === '.mp4'
   const etag = `"${fileName}-${fileStat.size}"`
@@ -1177,26 +1179,15 @@ async function handleStatic(request, response, pathname) {
     return
   }
 
-  const document = familySiteDocument(pathname)
-  if (document) {
-    await sendFile(request, response, getStaticPath(document), true)
-    return
-  }
-
-  const siteAsset = pathname.startsWith('/family-site/')
   const candidate = getStaticPath(pathname)
   if (candidate) {
     try {
-      if (await sendFile(request, response, candidate, siteAsset)) return
+      if (await sendFile(request, response, candidate)) return
     } catch (error) {
       if (error?.code !== 'ENOENT') throw error
     }
   }
 
-  if (siteAsset || pathname.startsWith('/id-cards/')) {
-    sendJson(response, 404, { error: { code: 'NOT_FOUND', message: '页面不存在' } })
-    return
-  }
   const indexPath = path.join(staticDirectory, 'index.html')
   await access(indexPath)
   await sendFile(request, response, indexPath)

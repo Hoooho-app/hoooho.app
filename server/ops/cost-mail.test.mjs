@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { collectCostMail, costMailConfigured } from './cost-mail.mjs'
+import { collectCostMail, costMailConfigured, parseCostMailMessage } from './cost-mail.mjs'
 
 const env = { OPS_GMAIL_ACCESS_TOKEN: 'fake-private-token' }
 const now = new Date('2026-12-27T00:00:00Z')
@@ -97,4 +97,86 @@ test('refresh token and label-scoped pagination are supported',async()=>{
     return Response.json({})
   }}),[])
   assert.equal(calls,3)
+})
+
+test('eleven-source catalog has ten payment owners and no separate Volume debit', async () => {
+  const scenarios = [
+    ['aliyun.com', '阿里云支付成功', '扣款金额 人民币 19.90', 'aliyun'],
+    ['aliyun.com', '域名续费付款成功', '域名 hoooho.com 付款金额 120元', 'godaddy-domain'],
+    ['email.apple.com', 'Apple 提供的收据', 'Apple Developer Program 总计 CNY 688', 'apple-developer'],
+    ['railway.app', 'Receipt', 'Includes Volume 2 USD Total USD 28', 'railway'],
+    ['openai.com', 'Your payment confirmation', 'OpenAI API credits Total US$50', 'openai'],
+    ['resend.com', 'Payment succeeded', 'Amount paid USD 9', 'resend'],
+    ['cloudflare.com', 'Your payment confirmation', 'Total $22.99 USD', 'cloudflare'],
+    ['github.com', 'GitHub receipt', 'Total USD 11', 'github'],
+    ['figma.com', 'Figma receipt', 'Total USD 17', 'figma'],
+    ['apple.com', 'Apple 提供的收据', 'ChatGPT Plus 总计 CNY 148', 'chatgpt-codex'],
+  ]
+  for (const [domain, subject, text, owner] of scenarios) {
+    const msg = fixture(owner,domain,subject,text)
+    const row = parseCostMailMessage(msg)
+    assert.equal(row?.sourceId,owner)
+    assert.equal(row.kind,'paid')
+    assert.equal(row.dateBasis,'received')
+    assert.equal(row.currency,/CNY|人民币|元/.test(text)?'CNY':'USD')
+  }
+})
+
+test('Apple unrelated charges, account changes, ambiguous currencies and build mail never generate debits', async () => {
+  assert.deepEqual(await run(
+    fixture('x1','apple.com','Apple 提供的收据','订阅 会员 付款金额 58元'),
+    fixture('x2','apple.com','Apple 提供的收据','iCloud+ ChatGPT 总计 99元'),
+    fixture('x3','apple.com','Apple 提供的收据','ChatGPT Plus 68元 其他项目 5元 总计 73元'),
+    fixture('x4','apple.com','CardVault -- Build 232 succeeded (qa/family-id-renewal)','Apple Developer Program Auto-renew enabled Renewal date Dec 30, 2026 Renewal amount USD 80'),
+    fixture('x5','figma.com','Receipt for payment','Payment failed Total USD 23'),
+    fixture('x6','figma.com','Renewal notice','Auto-renewal is off Renewal date May 18, 2027 Renewal amount USD 23'),
+    fixture('x7','figma.com','Receipt','Total USD 14 CAD'),
+    fixture('x8','github.com','Receipt','Total 68日元'),
+    fixture('x9','github.com','Receipt','Total $49'),
+    fixture('x10','resend.com','Receipt','Total USD 13.453'),
+    fixture('x11','resend.com','Receipt','Total USD 13.45 Total EUR 14.30'),
+    fixture('x12','openai.com','Your receipt','OpenAI API and ChatGPT Premium Total USD 120'),
+  ),[])
+})
+
+test('pure parser requires unambiguous Gmail authentication and vendor ownership', () => {
+  const receipt = () => fixture('r','github.com','Your receipt','Total USD 42')
+  const missing = receipt(), duplicate = receipt(), mismatch = receipt(), ambiguous = receipt()
+  missing.payload.headers.splice(1,1)
+  duplicate.payload.headers.push(duplicate.payload.headers[1])
+  mismatch.payload.headers[1].value = 'mx.google.com; dmarc=pass header.from=other.org'
+  ambiguous.payload.headers[1].value += '; dmarc=fail header.from=github.com'
+  for (const message of [
+    { subject:'Your receipt', snippet:'Total USD 42', from_:'billing@github.com' },
+    missing, duplicate, mismatch, ambiguous, {...receipt(),labelIds:['SPAM']},
+    fixture('r','customer.up.railway.app','Your receipt','Total USD 42'),
+  ]) assert.equal(parseCostMailMessage(message),undefined)
+})
+
+test('label name configuration resolves once and never falls back to all mail', async () => {
+  const settings = {...env,OPS_GMAIL_LABEL_NAME:'费用/收据'}
+  const messages = [fixture('valid','resend.com','Receipt','Total USD 3'),fixture('without','github.com','Receipt','Total USD 9')]
+  messages[0].labelIds = ['Label_4']
+  const events = await collectCostMail({env:settings,now,fetchImpl:async(url,opts)=>{
+    const parsed = new URL(url)
+    if (parsed.pathname.endsWith('/labels')) return Response.json({labels:[{name:'费用/收据',id:'Label_4'}]})
+    if (parsed.pathname.endsWith('/messages')) assert.equal(parsed.searchParams.get('labelIds'),'Label_4')
+    return fake(messages)(url,opts)
+  }})
+  assert.deepEqual(events.map(e=>e.sourceId),['resend'])
+  let count = 0
+  await assert.rejects(collectCostMail({env:settings,now,fetchImpl:async()=>{
+    count++
+    return Response.json({labels:[]})
+  }}),/标签/)
+  assert.equal(count,1)
+})
+
+test('an explicit API top-up using only $ is a review record, never a payment or usage',()=>{
+  const e=fixture('test-funded','tm.openai.com','Your OpenAI API account has been funded',
+    'We charged $8.50 to your credit card ending in **** to fund your OpenAI API credit balance.')
+  const row=parseCostMailMessage(e)
+  assert.equal(row.kind,'review');assert.equal(row.currency,'UNK')
+  assert.equal(row.amount,8.5);assert.equal(row.sourceId,'openai')
+  assert.doesNotMatch(JSON.stringify(row),/credit card|ending|test-funded|@/)
 })

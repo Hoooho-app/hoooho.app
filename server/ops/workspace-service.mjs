@@ -11,7 +11,7 @@ export class OpsWorkspaceService {
   }
   async settings() {
     const data = await this.settingsStore.read()
-    return { reminders: { ...DEFAULT_REMINDERS, ...data.reminders }, schedule: { time: '08:00', timeZone: 'Asia/Shanghai', catchUpOnRestart: true }, notification: '仅站内 Overview，不发送邮件或短信', capture: { connected: Boolean(this.captureWorker?.configured || this.env.OPS_BROWSER_CDP_URL), profilesConfigured: Boolean(Object.keys(this.captureWorker?.cache.profiles || {}).length || this.env.OPS_CAPTURE_PROFILES), detail: '在各费用来源内连接采集，完成一次平台登录和账单核对；会话保留在隔离的私有采集服务中。' } }
+    return { reminders: { ...DEFAULT_REMINDERS, ...data.reminders }, schedule: { time: '08:00', timeZone: 'Asia/Shanghai', catchUpOnRestart: true }, notification: '仅站内 Overview，不发送邮件或短信', capture: { connected: false, profilesConfigured:false, detail:'只通过官方接口与账单邮箱同步。旧快照仅作历史参考，不再登录网页。' } }
   }
   async saveSettings(input) {
     const r = input?.reminders

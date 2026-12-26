@@ -17,9 +17,13 @@ test('manual refresh never attempts a connector', async () => {
 
 test('an unconfigured connector is explicit and does not claim a successful update', async () => {
   const directory = await mkdtemp(path.join(tmpdir(), 'hoho-billing-regression-'))
-  const service = new OpsService({ dataDirectory: directory })
+  const service = new OpsService({ dataDirectory: directory, costEnv: {} })
   const result = await service.refresh('openai')
   assert.equal(result.status, 'unconfigured')
   assert.equal(result.lastSuccessAt, null)
-  assert.match(result.lastFailureReason, /尚未配置/)
+  assert.equal(result.connection.state, 'authorization')
+  assert.match(result.connection.detail, /权限|授权/)
+  assert.equal(result.nextRunAt,null)
+  assert.equal(result.lastFailureReason,null)
+  assert.equal((await service.history('openai')).snapshots.length,0)
 })

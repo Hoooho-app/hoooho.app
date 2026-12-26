@@ -2,14 +2,15 @@
 // headers, links, identifiers, invoice text, recipient addresses or attachments.
 import { createHash } from 'node:crypto'
 
-const gmail = 'https://gmail.googleapis.com/gmail/v1/users/me/messages'
+const account = 'https://gmail.googleapis.com/gmail/v1/users/me'
+const gmail = account + '/messages'
 const providers = {
   'figma.com': 'figma', 'resend.com': 'resend', 'cloudflare.com': 'cloudflare',
   'railway.com': 'railway', 'railway.app': 'railway', 'github.com': 'github',
   'openai.com': 'openai', 'chatgpt.com': 'chatgpt-codex', 'apple.com': 'apple-developer',
   'aliyun.com': 'aliyun', 'alibabacloud.com': 'aliyun',
 }
-const billingTerms = ['receipt', 'invoice', 'renewal', 'payment', 'charged', 'renew', 'refund', '收据', '发票', '账单', '扣款', '续费', '续订', '退款', '付款']
+const billingTerms = ['funded', 'receipt', 'invoice', 'renewal', 'payment', 'charged', 'renew', 'refund', 'upcoming', '收据', '发票', '账单', '扣款', '续费', '续订', '退款', '付款', '支付成功']
 const months = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec']
 
 export function costMailConfigured(env = process.env) {
@@ -63,18 +64,29 @@ function identify(headers, subject, body) {
   if (senders.length !== 1) return
   const from = senders[0].value.trim().toLowerCase()
   if (/[\r\n,]/.test(from.replace(/"[^"]*"/g,'')) || /notifications@github\.com/.test(from)) return
-  const domain = from.match(/^[^<>@]*<[^<>@\s]+@([a-z0-9.-]+)>$/)?.[1] || from.match(/^[^<>@\s]+@([a-z0-9.-]+)$/)?.[1]
-  const root = Object.keys(providers).find(key => domain === key || domain?.endsWith('.' + key))
+  const mailbox = from.match(/^[^<>@]*<([^<>@\s]+@[a-z0-9.-]+)>$/)?.[1] || from
+  if (!/^[^<>@\s]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(mailbox)) return
+  const domain = mailbox.split('@')[1]
+  const root = Object.keys(providers).find(key => domain === key || domain.endsWith('.' + key))
   if (!root) return
-  const auth = headers.find(h => h.name.toLowerCase() === 'authentication-results' && /^mx\.google\.com\s*;/i.test(h.value))?.value
-  const verified = auth?.match(/\bdmarc=pass\b[^;]*?\bheader\.from=([a-z0-9.-]+)/i)?.[1]?.toLowerCase()
-  if (verified !== domain) return
+  // railway.app also hosts customer-controlled subdomains. Receipt mail may
+  // come from the root domain; customer deployments are never trusted here.
+  if (root === 'railway.app' && domain !== root) return
+  const results = headers.filter(h => h.name.toLowerCase() === 'authentication-results' &&
+    /^mx\.google\.com\s*;/i.test(h.value.trim()))
+  if (results.length !== 1) return
+  const auth = results[0].value.split(';').filter(s => /^\s*dmarc\s*=/i.test(s))
+  if (auth.length !== 1 || !/^\s*dmarc=pass\b/i.test(auth[0]) ||
+      auth[0].match(/\bheader\.from=([^\s;]+)/i)?.[1]?.toLowerCase() !== domain) return
   const text = subject + ' ' + body
   const source = providers[root]
   if (source === 'apple-developer' || source === 'openai') {
-    const chat = /\bChatGPT\b|\bCodex\b/i.test(text)
+    const chat = source === 'apple-developer'
+      ? /\bChatGPT\s*(?:Plus|Pro(?:lite)?|Go|Business|Team|订阅)\b|ChatGPT\s*订阅/i.test(text)
+      : /\bChatGPT\b|\bCodex\b/i.test(text)
+    if (source === 'apple-developer' && /\biCloud\b|Apple (?:Music|TV|One|Arcade|Fitness|News)\b|TestFlight|Xcode Cloud|App Store Connect|\bbuild\s+\d+/i.test(text)) return
     const api = /\bOpenAI API\b|\bAPI (?:usage|credits?|plan|billing)\b|\bplatform\.openai\.com\b/i.test(text)
-    const apple = /Apple Developer (?:Program|Membership)|Apple 开发者计划/i.test(text)
+    const apple = /Apple Developer (?:Program|Membership)\b|Apple\s*开发者计划/i.test(text)
     if (chat && !apple && !api) return 'chatgpt-codex'
     if (source === 'apple-developer' && apple && !chat && !api) return source
     if (source === 'openai' && api && !chat && !apple) return source
@@ -89,10 +101,13 @@ function identify(headers, subject, body) {
 
 function classify(subject, body) {
   if (!billingTerms.some(t => subject.toLowerCase().includes(t))) return
+  if (/\b(?:build|commit|pull request|workflow|testflight|xcode|deployment)\b|\[github\]|构建|测试版/i.test(subject)) return
+  if (/payment (?:was )?(?:unsuccessful|failed|declined)|card was declined|could(?:n't| not) (?:charge|process)|未扣款|支付失败|扣款失败|续费失败|未成功支付|并未收费/i.test(body)) return
   if (/^(?:re|fw|fwd|答复|转发)[:：]|failed|declined|overdue|unpaid|cancell?ed|reminder to pay|pending|estimate|trial|expired|invoice void|失败|未支付|免费试用|已取消|退款申请/i.test(subject)) return
   if (/refund|退款/i.test(subject)) return /amount refunded|refund (?:issued|processed)|已退款|退款成功|退款金额/i.test(body) ? 'refund' : null
   if (/receipt|payment (?:succeeded|received|successful|confirmation)|invoice paid|收据|付款成功|扣款成功|支付成功/i.test(subject)) return 'paid'
-  if (/renew|upcoming|will be charged|续费|续订|即将扣款/i.test(subject) && /auto[- ]?renew|will (?:be charged|renew)|自动续[费订]|将[于在]|下次扣款/i.test(body)) return 'upcoming'
+  if (/renew|upcoming|will be charged|续费|续订|即将扣款/i.test(subject) &&
+      !/not (?:automatically )?renew|won't renew|will not be charged|auto[- ]?renewal (?:is )?(?:off|disabled)|不会续订|取消自动续费|已关闭自动续订/i.test(body) && /auto[- ]?renew|will (?:be charged|renew)|自动续[费订]|将[于在]|下次扣款/i.test(body)) return 'upcoming'
   if (/invoice|发票|账单/i.test(subject)) return 'invoice'
 }
 
@@ -100,7 +115,7 @@ const amountLabels = {
   paid: /\b(?:amount paid|total paid|payment amount)\b|实付金额|付款金额|扣款金额|支付金额/gi,
   refund: /\b(?:amount refunded|refund amount)\b|退款金额/gi,
   invoice: /\b(?:amount due|invoice total|total due)\b|应付金额|账单金额/gi,
-  upcoming: /\b(?:renewal amount|next payment amount|will be charged)\b|续费金额|下次扣款金额/gi,
+  upcoming: /\b(?:renewal amount|next payment amount|will be charged(?! on))\b|续费金额|下次扣款金额/gi,
 }
 function money(body, kind) {
   let labels = [...body.matchAll(amountLabels[kind])]
@@ -108,12 +123,13 @@ function money(body, kind) {
   const amounts = new Map()
   for (const label of labels) {
     const fragment = body.slice(label.index + label[0].length).slice(0,65)
-    const match = fragment.match(/^\s*[:：]?\s*(USD\s*\$?|US\$|\$|CNY\s*[¥￥]?|RMB\s*[¥￥]?|[¥￥])?\s*(\d{1,3}(?:,\d{3})+|\d{1,10})(?:\.(\d{1,2}))?(?![\d.,])\s*(USD\b|CNY\b|RMB\b|美元|人民币|元)?/i)
-    if (!match) continue
+    const match = fragment.match(/^\s*[:：]?\s*(USD\s*\$?|US\$|\$|CNY\s*[¥￥]?|RMB\s*[¥￥]?|人民币\s*[¥￥]?|[¥￥])?\s*(\d{1,3}(?:,\d{3})+|\d{1,10})(?:\.(\d{1,2}))?(?!\d|[.,]\d)\s*(USD\b|CNY\b|RMB\b|美元|人民币|元)?/i)
+    if (!match) return
+    if (/^(?:CAD|HKD|TWD|JPY|AUD|EUR|GBP|SGD)\b|^(?:港元|日元|加元|新台币|澳元)/i.test(fragment.slice(match[0].length))) return
     const tags = (match[1] || '') + (match[4] || '')
     const usd = /USD|US\$|美元/i.test(tags)
     const cny = /CNY|RMB|人民币|元/.test(tags.toUpperCase().replace('美元',''))
-    if (usd === cny || (cny && tags.includes('$')) || (usd && /[¥￥]/.test(tags))) continue
+    if (usd === cny || (cny && tags.includes('$')) || (usd && /[¥￥]/.test(tags))) return
     const amount = Number(match[2].replaceAll(',','') + '.' + (match[3] || '00'))
     if (amount > 0 && Number.isFinite(amount)) amounts.set((usd ? 'USD' : 'CNY') + amount, { amount, currency: usd ? 'USD' : 'CNY' })
   }
@@ -140,24 +156,33 @@ function dateFrom(body, kind) {
   return dates.size === 1 ? [...dates][0] : undefined
 }
 
-function eventFrom(message) {
-  const headers = message?.payload?.headers || []
+// Parse messages.get(format=full) only. Connector summaries are not proof of
+// sender authenticity and must never be promoted to financial records.
+export function parseCostMailMessage(message) {
+  const headers = message?.payload?.headers
+  if (!Array.isArray(headers) || headers.some(h => typeof h?.name !== 'string' || typeof h.value !== 'string') ||
+      headers.filter(h => h.name.toLowerCase() === 'subject').length !== 1) return
+  if (message.labelIds?.some(label => ['SPAM','TRASH','DRAFT','SENT'].includes(label))) return
   const subject = headers.find(h => h.name.toLowerCase() === 'subject')?.value?.trim()
-  if (!subject || !message.id || !/^\d{12,13}$/.test(String(message.internalDate))) return
+  if (!subject || typeof message.id !== 'string' || !message.id || !/^\d{12,13}$/.test(String(message.internalDate))) return
   const body = mailBody(message.payload)
   const sourceId = identify(headers,subject,body)
-  const kind = classify(subject, body)
+  const topup = sourceId==='openai' && /^Your OpenAI API account has been funded$/i.test(subject) &&
+    !/declined|failed|not charged|refund/i.test(body) &&
+    body.match(/\bWe charged\s+\$(\d{1,8}\.\d{2})\s+to your credit card\b[^.]{0,100}\bto fund your OpenAI API credit balance/i)
+  const kind = topup && Number(topup[1])>0 ? 'review' : classify(subject, body)
   if (!sourceId || !kind) return
   // Apple groups unrelated items on one receipt. Do not attribute the
   // combined payment to a single subscription.
   if (sourceId === 'apple-developer' || (sourceId === 'chatgpt-codex' && headers.some(h => h.name.toLowerCase() === 'from' && /apple\.com/i.test(h.value)))) {
-    const values = new Set([...body.matchAll(/(?:US\$|USD|CNY|RMB|[$¥￥])\s*(\d[\d,]*(?:\.\d{1,2})?)/gi)].map(m => Number(m[1].replaceAll(',',''))).filter(n => n > 0))
+    const values = new Set([...body.matchAll(/(?:US\$|USD|CNY|RMB|[$¥￥])\s*(\d[\d,]*(?:\.\d{1,2})?)|(\d[\d,]*(?:\.\d{1,2})?)\s*(?:元|美元|CNY|RMB|USD)/gi)]
+      .map(m => Number((m[1] || m[2]).replaceAll(',',''))).filter(n => n > 0))
     if (values.size > 1) return
   }
-  const value = money(body, kind)
+  const value = kind==='review' ? {currency:'UNK',amount:Number(topup[1])} : money(body, kind)
   if (!value) return
-  const explicitDate = dateFrom(body,kind)
-  if (!explicitDate && (kind === 'upcoming' || body.search(dateLabels[kind]) >= 0)) return
+  const explicitDate = kind==='review' ? null : dateFrom(body,kind)
+  if (kind!=='review' && !explicitDate && (kind === 'upcoming' || body.search(dateLabels[kind]) >= 0)) return
   const received = Number(message.internalDate)
   const observedAt = new Date(received).toISOString()
   const date = explicitDate || new Date(received + 8*3600_000).toISOString().slice(0,10)
@@ -178,7 +203,13 @@ export async function collectCostMail({env = process.env, now = new Date(), fetc
   const q = ['after:' + after, '{' + Object.keys(providers).map(d => 'from:' + d).join(' ') + '}',
     '{' + billingTerms.map(t => 'subject:' + t).join(' ') + '}', '-from:notifications@github.com'].join(' ')
   const params = new URLSearchParams({q, maxResults:'100', fields:'nextPageToken,messages/id'})
-  if (env.OPS_GMAIL_LABEL_ID) params.set('labelIds', env.OPS_GMAIL_LABEL_ID)
+  let labelId = env.OPS_GMAIL_LABEL_ID
+  if (!labelId && env.OPS_GMAIL_LABEL_NAME) {
+    const labels = await request(fetchImpl, account + '/labels?fields=labels(id,name)', {headers})
+    labelId = labels?.labels?.find(label => label.name === env.OPS_GMAIL_LABEL_NAME)?.id
+    if (!labelId) throw authError() // never silently broaden to all mailbox labels
+  }
+  if (labelId) params.set('labelIds', labelId)
   const ids = new Set()
   for (let page = 0; page < 3; page++) {
     const result = await request(fetchImpl, gmail + '?' + params, {headers})
@@ -194,7 +225,8 @@ export async function collectCostMail({env = process.env, now = new Date(), fetc
       const id = queue.shift()
       const row = await request(fetchImpl, gmail + '/' + id + '?format=full', {headers})
       if (!row) throw authError()
-      const e = eventFrom(row)
+      if (labelId && !row.labelIds?.includes(labelId)) continue
+      const e = parseCostMailMessage(row)
       if (e && !events.has(e.id)) events.set(e.id, e)
     }
   }
