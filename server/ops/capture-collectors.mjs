@@ -86,8 +86,10 @@ export function createBillingCollectors({ env = process.env, fetchImpl = fetch, 
     if (!response.ok) throw fail('COLLECTOR_FAILED')
     const body = await response.json()
     const dueAt = body.events?.find(e => e.eventAction === 'expiration')?.eventDate
-    if (!dueAt || !Number.isFinite(Date.parse(dueAt))) throw fail('COLLECTOR_FAILED')
-    return { facts: cleanBillingFacts({ dueAt, dueKind: 'domain-expiry' }), origin: 'api', evidenceUrl: 'https://rdap.verisign.com/com/v1/domain/hoooho.com' }
+    if ((body.ldhName != null && String(body.ldhName).toLowerCase() !== 'hoooho.com') ||
+        typeof dueAt !== 'string' || !/^\d{4}-\d\d-\d\d(?:T\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d))?$/.test(dueAt) ||
+        !Number.isFinite(Date.parse(dueAt)) || !cleanBillingFacts({dueAt:dueAt.slice(0,10)}).dueAt) throw fail('COLLECTOR_FAILED')
+    return { facts: cleanBillingFacts({ dueAt: dueAt.length===10 || dueAt.endsWith('Z') ? dueAt : new Date(dueAt).toISOString(), dueKind: 'domain-expiry' }), origin: 'api', evidenceUrl: 'https://rdap.verisign.com/com/v1/domain/hoooho.com' }
   }
   return { collectors: { 'automatic-screenshot': capture, api: capture, 'godaddy-domain': domain }, status }
 }

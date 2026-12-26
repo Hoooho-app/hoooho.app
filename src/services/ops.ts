@@ -1,3 +1,4 @@
+import type { CostRule, Forecast } from '../pages/Ops/cashflow-types'
 import type { BillingDefinition } from '../../shared/ops-billing-catalog.mjs'
 import { ApiRequestError } from './apiClient'
 import { clearOpsSessionForError, opsApiRequest } from './opsAuth'
@@ -31,6 +32,10 @@ export interface BillingSnapshot {
 }
 
 export interface BillingSource {
+  forecast?: Forecast
+  directImport?: boolean
+  mailConfigured?: boolean
+  costRule?: CostRule | null
   category?: string
   billingModes?: string[]
   billing?: BillingDefinition
@@ -76,6 +81,7 @@ export interface BillingSourcesResponse {
 }
 
 export interface BillingSourceInput {
+  costRule?: CostRule | null
   category?: string
   billingModes?: string[]
   projectId?: string

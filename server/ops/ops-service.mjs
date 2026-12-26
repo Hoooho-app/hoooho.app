@@ -1,4 +1,7 @@
 import path from 'node:path'
+import { costImportConfigured, collectCostImport } from './cost-imports.mjs'
+import { costMailConfigured, collectCostMail } from './cost-mail.mjs'
+import { forecastFor, rememberCost, parseCostRule } from './cost-forecast.mjs'
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { JsonStore } from '../auth/storage/json-store.mjs'
@@ -87,7 +90,8 @@ function publicSnapshot(snapshot) {
 
 function publicSource(item, snapshots) {
   const latest = snapshots.find((entry) => entry.id === item.latestSnapshotId && entry.result === 'success')
-  return { ...item, projectId: opsProjectId(item.projectId), latestSnapshot: publicSnapshot(latest) }
+  const { costSamples, costEvents, mailSync, ...view } = item
+  return { ...view, projectId: opsProjectId(item.projectId), latestSnapshot: publicSnapshot(latest) }
 }
 
 function summary(sources, now = new Date()) {
@@ -117,10 +121,15 @@ function cleanSourceInput(input, current = {}) {
   for (const key of ['name', 'icon', 'platformUrl', 'loginUrl', 'targetDescription', 'targetSelector', 'waitCondition', 'notes']) {
     if (input[key] !== undefined && input[key] !== null && typeof input[key] !== 'string') throw new OpsError('费用来源字段格式错误', 400, 'INVALID_OPS_SOURCE_FIELD')
   }
+  let costRule = current.costRule ?? null
+  if (input.costRule !== undefined) {
+    try { costRule = parseCostRule(input.costRule) }
+    catch { throw new OpsError('请检查金额、日期和币种', 400, 'INVALID_BILLING_RULE') }
+  }
   const method = METHODS.has(input.method) ? input.method : current.method ?? 'manual-screenshot'
   const frequency = FREQUENCIES.has(input.frequency) ? input.frequency : current.frequency ?? 'manual'
   return {
-    category: input.category ?? current.category, billingModes: input.billingModes ?? current.billingModes,
+    costRule, category: input.category ?? current.category, billingModes: input.billingModes ?? current.billingModes,
     projectId: opsProjectId(input.projectId ?? current.projectId),
     name: cleanText(input.name ?? current.name, 120), icon: cleanText(input.icon ?? current.icon, 8).toUpperCase(),
     platformUrl: cleanText(input.platformUrl ?? current.platformUrl, 500), method, frequency,
@@ -140,18 +149,29 @@ export class OpsService {
   #collectorStatus
   #logger
   #reminderRules
+  #env
+  #importCost
+  #fetchMail
+  #mailJob
   #refreshes = new Map()
   #refreshAllPromises = new Map()
   constructor(options = {}) {
     const directory = options.dataDirectory ?? process.cwd()
     this.#store = options.store ?? new JsonStore(path.join(directory, 'ops', 'billing-sources.json'), emptyData)
     this.#storage = options.storage ?? new OpsSnapshotStorage(path.join(directory, 'ops', 'snapshots'))
+    this.#env = options.costEnv ?? process.env
+    this.#importCost = options.importCost ?? collectCostImport
+    this.#fetchMail = options.fetchMail ?? collectCostMail
     this.#collectors = options.collectors ?? {}
     this.#beforeCollection = options.beforeCollection ?? (async () => {})
     this.#getConnectedFields = options.getConnectedFields ?? (() => [])
     this.#logger = options.logger ?? (() => {})
     this.#hasCollectorStatus = Boolean(options.collectorStatus)
-    this.#collectorStatus = options.collectorStatus ?? (() => ({ state: 'unconfigured', label: '待接入采集器', detail: '尚无持续授权采集连接。' }))
+    const baseStatus = options.collectorStatus ?? (() => ({ state: 'unconfigured', label: '待接入采集器', detail: '尚无持续授权采集连接。' }))
+    this.#collectorStatus = item => {
+      if (!costImportConfigured(item.id, this.#env)) return baseStatus(item)
+      return { state:'ready', label:'已配置官方费用读取', detail:'授权有效性以最近一次读取为准。' }
+    }
     this.#reminderRules = options.getReminderRules ?? (async () => DEFAULT_REMINDERS)
   }
 
@@ -190,7 +210,7 @@ export class OpsService {
   }
 
   #publicSource(item, snapshots, now = new Date(), rules = DEFAULT_REMINDERS) {
-    let nextRunAt = item.enabled && item.frequency !== 'manual' && item.status !== 'relogin' ? getNextOpsRunAt(now) : null
+    let nextRunAt = item.enabled && item.frequency !== 'manual' && (item.status !== 'relogin' || costImportConfigured(item.id,this.#env)) ? getNextOpsRunAt(now) : null
     if (this.#hasCollectorStatus && this.#collectorStatus(item).state !== 'ready') nextRunAt = null
     if (nextRunAt && item.frequency === 'weekly' && Number.isFinite(Date.parse(item.lastAttemptAt))) {
       const lastDay = new Date(item.lastAttemptAt).toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' })
@@ -201,7 +221,9 @@ export class OpsService {
     const billing = billingDefinition(item, connectedFields), fieldRows = billingFieldRows(item, connection, connectedFields)
     let health = billingHealth(item, now, rules)
     if (health.level === 'normal' && fieldRows.some(row => row.state !== 'available')) health = { ...health, level: 'unknown', label: '部分字段待核验' }
-    return { ...publicSource(item, snapshots), category: billing.category, billingModes: billing.modes, billing, fieldRows, connection, health, nextRunAt: nextRunAt?.toISOString() ?? null }
+    const forecast = forecastFor(item, health, now)
+    return { ...publicSource(item, snapshots), forecast, directImport: costImportConfigured(item.id, this.#env),
+      mailConfigured: costMailConfigured(this.#env), category: billing.category, billingModes: billing.modes, billing, fieldRows, connection, health, nextRunAt: nextRunAt?.toISOString() ?? null }
   }
 
   async create(input, now = new Date()) {
@@ -250,7 +272,7 @@ export class OpsService {
       if (latest?.contentHash === prepared.contentHash) {
         await this.#store.update((raw) => {
           const current = normalizeData(raw)
-          return { ...current, sources: current.sources.map((item) => item.id === id ? { ...item, status: 'success', lastAttemptAt: createdAt, lastVerifiedAt: createdAt, ...(observation !== undefined ? { observation } : {}), lastFailureReason: null, updatedAt: createdAt } : item) }
+          return { ...current, sources: current.sources.map((item) => item.id === id ? { ...item, status: 'success', lastAttemptAt: createdAt, lastVerifiedAt: createdAt, ...rememberCost(item, observation), lastFailureReason: null, updatedAt: createdAt } : item) }
         })
         return this.get(id)
       }
@@ -258,7 +280,7 @@ export class OpsService {
       try {
         await this.#store.update((raw) => {
           const current = normalizeData(raw)
-          return { ...current, snapshots: [snapshot, ...current.snapshots], sources: current.sources.map((item) => item.id === id ? { ...item, status: 'success', lastVerifiedAt: createdAt, ...(observation !== undefined ? { observation } : {}), lastAttemptAt: createdAt, lastSuccessAt: createdAt, lastFailureReason: null, latestSnapshotId: snapshotId, updatedAt: createdAt } : item) }
+          return { ...current, snapshots: [snapshot, ...current.snapshots], sources: current.sources.map((item) => item.id === id ? { ...item, status: 'success', lastVerifiedAt: createdAt, ...rememberCost(item, observation), lastAttemptAt: createdAt, lastSuccessAt: createdAt, lastFailureReason: null, latestSnapshotId: snapshotId, updatedAt: createdAt } : item) }
         })
       } catch (error) { await this.#storage.remove(storageKey); throw error }
       return this.get(id)
@@ -284,7 +306,10 @@ export class OpsService {
       await this.#recordAttempt(id, 'manual', '该历史来源尚未接入自动采集，请在管理中切换采集方式并完成授权。', item.method, now)
       return this.get(id)
     }
-    const collector = this.#collectors[item.id] ?? this.#collectors[item.method]
+    const direct = costImportConfigured(item.id, this.#env)
+    const collector = direct
+      ? (_item, {signal}) => this.#importCost(id, {env:this.#env, now, signal})
+      : this.#collectors[item.id] ?? this.#collectors[item.method]
     if (!collector) {
       await this.#recordAttempt(id, 'unconfigured', item.method === 'api' ? '官方 API 连接器尚未配置。' : '已授权登录会话或截图连接器尚未配置。', item.method, now)
       return this.get(id)
@@ -296,14 +321,16 @@ export class OpsService {
       let result
       try { result = await Promise.race([collector(item, { signal: controller.signal }), new Promise((_, reject) => { timer = setTimeout(() => { controller.abort(); reject(Object.assign(new Error('capture timeout'), { code: 'COLLECTOR_TIMEOUT' })) }, 45000); timer.unref?.() })]) } finally { clearTimeout(timer) }
       if (!result?.dataUrl && !result?.facts) throw Object.assign(new Error('collector returned no evidence'), { code: 'COLLECTOR_EMPTY' })
-      const observedAt = iso(now), facts = cleanBillingFacts(result.facts)
+      const observedAt = direct && result.observedAt ? new Date(result.observedAt).toISOString() : iso(now)
+      const facts = cleanBillingFacts(result.facts)
+      if (direct && (!Object.keys(facts.metrics).length || Date.parse(observedAt) > +now + 60000)) throw new Error('Invalid billing observation')
       const observation = result.facts ? { id: randomUUID(), observedAt, origin: result.origin === 'api' ? 'api' : 'page', facts, evidenceUrl: result.origin === 'api' && item.id === 'godaddy-domain' ? result.evidenceUrl : null } : undefined
       if (result.dataUrl) return this.#saveSnapshot(id, { name: result.name ?? `${item.name}.png`, type: result.type ?? 'image/png', dataUrl: result.dataUrl }, now, item.method, observation)
-      await this.#store.update(raw => { const current = normalizeData(raw); return { ...current, sources: current.sources.map(entry => entry.id === id ? { ...entry, observation, status: 'success', lastVerifiedAt: observedAt, lastSuccessAt: observedAt, lastAttemptAt: observedAt, lastFailureReason: null } : entry) } })
+      await this.#store.update(raw => { const current = normalizeData(raw); return { ...current, sources: current.sources.map(entry => entry.id === id ? { ...entry, ...rememberCost(entry, observation), status: 'success', lastVerifiedAt: observedAt, lastSuccessAt: observedAt, lastAttemptAt: iso(now), lastFailureReason: null } : entry) } })
       return this.get(id)
     } catch (error) {
       const status = error?.code === 'COLLECTOR_UNCONFIGURED' ? 'unconfigured' : error?.code === 'AUTH_REQUIRED' ? 'relogin' : error?.code === 'MANUAL_REQUIRED' ? 'manual' : 'failed'
-      const reason = status === 'unconfigured' ? this.#collectorStatus(item).detail : status === 'relogin' ? '登录会话已失效，需要重新授权。' : status === 'manual' ? '平台要求人工验证，请在原平台完成验证后恢复自动采集。' : '采集任务失败，已保留上一张成功截图。'
+      const reason = status === 'unconfigured' ? this.#collectorStatus(item).detail : status === 'relogin' ? '登录会话已失效，需要重新授权。' : status === 'manual' ? '平台要求人工验证，请在原平台完成验证后恢复自动采集。' : direct ? '官方费用读取失败，请核实只读权限、账单文件或用量字段。' : '采集失败，保留已有记录。'
       await this.#recordAttempt(id, status, reason, item.method, now)
       return this.get(id)
     }
@@ -317,12 +344,40 @@ export class OpsService {
     try { const result = await operation; this.#logger({ sourceId: id, status: result.status, origin: result.observation?.origin ?? null }); return result } finally { if (this.#refreshes.get(id) === operation) this.#refreshes.delete(id) }
   }
 
+  async #syncMail(now, selected, scheduled) {
+    if (!costMailConfigured(this.#env)) return
+    const ids = new Set(selected.filter(s => s.enabled && s.frequency !== 'manual' &&
+      initialBillingSources.some(i=>i.id===s.id) && s.id!=='railway-volume' &&
+      (!scheduled || !s.mailSync || +now-Date.parse(s.mailSync.at)>=(s.mailSync.ok?6:1)*3600000)).map(s=>s.id))
+    if (!ids.size) return
+    if (!this.#mailJob) {
+      const job = Promise.resolve().then(()=>this.#fetchMail({env:this.#env, now}))
+      this.#mailJob = job
+      const done = () => { if (this.#mailJob === job) this.#mailJob = null }
+      job.then(done,done)
+    }
+    let events
+    try { events = await this.#mailJob } catch { events = null }
+    const at = iso(now), ok = Array.isArray(events)
+    await this.#store.update(raw => {
+      const data = normalizeData(raw)
+      return {...data, sources:data.sources.map(item => {
+        if (!ids.has(item.id) || !item.enabled || item.frequency==='manual' || item.mailSync?.at > at) return item
+        const ledger = new Map((item.costEvents || []).filter(e=>!ok || e.kind!=='upcoming').map(e=>[e.id,e]))
+        if (ok) for (const event of events) if (event.sourceId===item.id) ledger.set(event.id,event)
+        const costEvents = [...ledger.values()].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,480)
+        return {...item, mailSync:{at,ok}, costEvents}
+      })}
+    })
+  }
+
   async refreshAll(now = new Date(), projectId = null) {
     if (projectId && !isOpsProject(projectId)) throw new OpsError('请选择有效的项目', 400, 'INVALID_OPS_PROJECT')
     const scope = projectId || 'all'
     if (this.#refreshAllPromises.has(scope)) return this.#refreshAllPromises.get(scope)
     const operation = (async () => {
       const data = await this.#readAndRepair()
+      await this.#syncMail(now, data.sources.filter(s => !projectId || opsProjectId(s.projectId)===projectId), false)
       for (const item of data.sources) {
         if (!item.enabled || item.frequency === 'manual' || (projectId && opsProjectId(item.projectId) !== projectId)) continue
         try { await this.refresh(item.id, now) } catch { /* isolate a single source/storage failure */ }
@@ -336,9 +391,10 @@ export class OpsService {
   async refreshScheduled(now = new Date()) {
     await this.#beforeCollection()
     const data = await this.#readAndRepair()
+    await this.#syncMail(now, data.sources, true)
     const today = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' })
     for (const item of data.sources) {
-      if (!item.enabled || item.frequency === 'manual' || item.status === 'relogin' || !this.#collectors[item.id] && !this.#collectors[item.method]) continue
+      if (!item.enabled || item.frequency === 'manual' || (!costImportConfigured(item.id,this.#env) && (item.status === 'relogin' || !this.#collectors[item.id] && !this.#collectors[item.method]))) continue
       if (this.#hasCollectorStatus && this.#collectorStatus(item).state !== 'ready') continue
       const attemptedToday = !['unconfigured', 'updating'].includes(item.status) && item.lastAttemptAt && new Date(item.lastAttemptAt).toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' }) === today
       const attemptedRecently = !['unconfigured', 'updating'].includes(item.status) && item.lastAttemptAt && Date.parse(today) - Date.parse(new Date(item.lastAttemptAt).toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' })) < 7 * 86_400_000
