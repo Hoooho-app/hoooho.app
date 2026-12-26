@@ -169,3 +169,96 @@ test('Cloudflare Billing Read paginates, groups the nearest due batch and avoids
   await assert.rejects(collectCostImport('cloudflare', { now, env, fetchImpl: async () => new Response('', { status: 401 }) }),
     { code: 'AUTH_REQUIRED' })
 })
+
+test('OpenAI organization costs use actual amounts once per UTC bucket, across pages, without inferring credit or charges', async () => {
+  const env = { OPS_OPENAI_ADMIN_KEY: 'admin-fixture' }
+  assert.equal(costImportConfigured('openai', { OPENAI_API_KEY: 'project' }), false)
+  const page = (offset, currency = 'usd') => Response.json({
+    object: 'page', has_more: !offset, next_page: offset ? null : 'page&2',
+    data: [{ start_time: Date.UTC(2026, 11, 1 + offset) / 1000,
+      results: [{ amount: { value: offset ? -0.3 : 2.5, currency }, list_amount: { value: 100, currency } }] }]
+  })
+  let called = 0
+  const res = await collectCostImport('openai', { now, env, fetchImpl: async (url, init) => {
+    const endpoint = new URL(url)
+    assert.equal(endpoint.origin + endpoint.pathname, 'https://api.openai.com/v1/organization/costs')
+    assert.equal(init.redirect, 'error')
+    assert.equal(init.headers.Authorization, 'Bearer admin-fixture')
+    assert.equal(endpoint.searchParams.get('start_time'), String(Date.UTC(2026, 11, 1) / 1000))
+    assert.equal(endpoint.searchParams.get('page'), called ? 'page&2' : null)
+    return page(called++)
+  } })
+  assert.equal(called, 2)
+  assert.deepEqual(res.facts.metrics.currentCost, { value: 2.2, currency: 'USD' })
+  assert.equal(res.facts.metrics.nextChargeAt, undefined)
+  assert.equal(res.facts.balance, undefined)
+  for (const fetchImpl of [async () => page(1, 'EUR'), async () => page(0),
+    async () => Response.json({ object: 'page', has_more: false, data: [] })]) {
+    await assert.rejects(collectCostImport('openai', { now, env, fetchImpl }), { code: 'COST_IMPORT_FORMAT' })
+  }
+  await assert.rejects(collectCostImport('openai', { now, env, fetchImpl: async () => new Response('', { status: 403 }) }),
+    { code: 'AUTH_REQUIRED' })
+})
+
+test('Railway defaults to read-only public GraphQL without CLI, matching the CLI standard rate for Volume and estimates', async () => {
+  const usage = [{ measurement: 'DISK_USAGE_GB', value: 43200 }]
+  const workspace = { id: rail.OPS_RAILWAY_WORKSPACE, customer: { currentUsage: 3.15, billingPeriod: {
+    start: '2026-12-03T00:00:00Z', end: '2027-01-03T00:00:00Z' } } }
+  const fetchImpl = async (url, options) => {
+    assert.equal(url, 'https://backboard.railway.com/graphql/v2')
+    assert.equal(options.headers.Authorization, 'Bearer fake')
+    const { query, variables } = JSON.parse(options.body)
+    assert.match(query, /^query/)
+    assert.equal(variables.workspace, workspace.id)
+    return Response.json({ data: variables.measurements
+      ? { usage, estimatedUsage: [{ measurement: 'DISK_USAGE_GB', estimatedValue: 86400 }] }
+      : { workspace } })
+  }
+  const opts = { now, env: rail, fetchImpl }
+  const main = await collectCostImport('railway', opts)
+  assert.equal(main.facts.metrics.currentCost.value, 3.15)
+  assert.equal(main.facts.metrics.estimatedCost.value, 3.3)
+  const disk = await collectCostImport('railway-volume', opts)
+  assert.equal(disk.facts.metrics.currentCost.value, 0.15)
+  assert.equal(disk.facts.metrics.estimatedCost, undefined)
+  usage.length = 0
+  await assert.rejects(collectCostImport('railway-volume', opts), { code: 'COST_IMPORT_FORMAT' })
+  assert.equal((await collectCostImport('railway', opts)).facts.metrics.currentCost.value, 3.15)
+  await assert.rejects(collectCostImport('railway', { ...opts, fetchImpl: async () =>
+    Response.json({ errors: [{ message: 'access denied' }], data: null }) }), { code: 'COST_IMPORT_FAILED' })
+})
+
+test('Aliyun BSS reads available credit and monthly payable costs via signed RPC requests without OSS', async () => {
+  const env = { OPS_ALIYUN_BILL_ACCESS_KEY_ID: 'billing-id', OPS_ALIYUN_BILL_ACCESS_KEY_SECRET: 'test-secret',
+    OPS_ALIYUN_BILL_SECURITY_TOKEN: 'ephemeral' }
+  const nonces = new Set()
+  let currency = 'CNY'
+  const fetchImpl = async (url, { method, headers, redirect }) => {
+    assert.equal(new URL(url).origin, 'https://business.aliyuncs.com')
+    assert.equal(method, 'POST')
+    assert.equal(redirect, 'error')
+    assert.equal(headers['x-acs-version'], '2017-12-14')
+    assert.equal(headers['x-acs-security-token'], 'ephemeral')
+    assert.equal(headers['x-acs-date'], '2026-12-27T13:00:00Z')
+    assert.match(headers.Authorization, /^ACS3-HMAC-SHA256 Credential=billing-id,SignedHeaders=host;x-acs-action;x-acs-content-sha256;x-acs-date;x-acs-security-token;x-acs-signature-nonce;x-acs-version,Signature=[0-9a-f]{64}$/)
+    assert.equal(JSON.stringify(headers).includes('test-secret'), false)
+    nonces.add(headers['x-acs-signature-nonce'])
+    if (headers['x-acs-action'] === 'QueryAccountBalance') return Response.json({
+      Success: true, Data: { AvailableAmount: '1,200.05', AvailableCashAmount: '900', Currency: 'CNY' } })
+    assert.equal(headers['x-acs-action'], 'QueryAccountBill')
+    const params = new URL(url).searchParams
+    assert.equal(params.get('BillingCycle'), '2026-12')
+    const page = Number(params.get('PageNum'))
+    return Response.json({ Success: true, Data: {
+      BillingCycle: '2026-12', PageNum: page, TotalCount: 2,
+      Items: { Item: [{ PretaxAmount: page === 1 ? 15.20 : -1, CashAmount: 7, Currency: currency }] }
+    } })
+  }
+  const result = await collectCostImport('aliyun', { env, now, fetchImpl })
+  assert.equal(nonces.size, 3)
+  assert.deepEqual(result.facts.metrics.currentCost, { value: 14.2, currency: 'CNY' })
+  assert.deepEqual(result.facts.metrics.balance, { value: 1200.05, currency: 'CNY' })
+  assert.equal(result.facts.metrics.nextChargeAt, undefined)
+  currency = 'USD'
+  await assert.rejects(collectCostImport('aliyun', { env, now, fetchImpl }), { code: 'COST_IMPORT_FORMAT' })
+})

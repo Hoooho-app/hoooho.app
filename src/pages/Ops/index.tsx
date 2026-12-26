@@ -1,5 +1,5 @@
 import { Cashflow } from './Cashflow'
-import { CaptureDialog } from './CaptureDialog'
+import { CostConnections } from './CostConnections'
 import { BILLING_CATEGORIES, BILLING_MODES, billingDefinition } from '../../../shared/ops-billing-catalog.mjs'
 import { CompleteImage } from '../../components/common/CompleteImage'
 import { useEffect, useRef, useState } from 'react'
@@ -17,14 +17,14 @@ import {
 import './ops.css'
 
 const statusMap: Record<BillingStatus, { label: string; detail: string; tone: string }> = {
-  success: { label: '更新成功', detail: '当前显示最新成功快照', tone: 'success' },
-  updating: { label: '正在更新', detail: '正在读取费用页面', tone: 'working' },
-  relogin: { label: '需要重新登录', detail: '已停止自动任务并保留旧快照', tone: 'warning' },
+  success: { label: '更新成功', detail: '上次有效账单已保留', tone: 'success' },
+  updating: { label: '正在更新', detail: '正在更新账单', tone: 'working' },
+  relogin: { label: '需要重新授权', detail: '已停止自动任务并保留旧快照', tone: 'warning' },
   manual: { label: '采集待接入', detail: '原有截图保留，等待自动采集授权', tone: 'warning' },
   failed: { label: '更新失败', detail: '已保留上一张成功快照', tone: 'error' },
-  unconfigured: { label: '尚未配置', detail: '采集方式已选，连接器尚未接入', tone: 'neutral' }
+  unconfigured: { label: '待授权', detail: '请连接官方接口或账单邮箱', tone: 'neutral' }
 }
-const methodMap: Record<BillingMethod, string> = { api: '官方 API', 'automatic-screenshot': '自动截图', 'manual-screenshot': '历史截图（兼容）' }
+const methodMap: Record<BillingMethod, string> = { api:'官方 API', mail:'账单邮箱', 'automatic-screenshot': '历史截图', 'manual-screenshot': '历史截图（兼容）' }
 const frequencyMap: Record<BillingFrequency, string> = { daily: '每天', weekly: '每周', manual: '仅手动' }
 const formatTime = (value: string | null) => value ? new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(value)) : '尚无成功记录'
 const stale = (source: BillingSource) => Boolean(source.latestSnapshot && source.lastAttemptAt && source.lastSuccessAt && source.lastAttemptAt > source.lastSuccessAt && source.status !== 'success')
@@ -82,12 +82,12 @@ export function OpsPage() {
   const projectSources = sources.filter(source => project === 'all' || opsProjectId(source.projectId) === project)
   const visibleSources = projectSources.filter(source => (category === 'all' || source.category === category) && (billingMode === 'all' || source.billingModes?.includes(billingMode)))
   const filteredSources = visibleSources.filter(source => healthFilter === 'all' || (healthFilter === 'attention' ? ['critical','warning','notice'].includes(source.health?.level ?? '') : (source.health?.level ?? 'unknown') === healthFilter))
-  const connecting = sources.find(source => source.id === params.get('connect') && source.billing?.connectable) ?? null
+  const connecting = params.get('connect')
   const closeConnection = () => { setParams(previous => { const next = new URLSearchParams(previous); next.delete('connect'); return next }) }
   useEffect(() => { if (targetSource) { setCategory('all'); setBillingMode('all'); setHealthFilter('all') } }, [targetSource, targetEvent])
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' })
   const enabled = visibleSources.filter(source => source.enabled)
-  const scopedOverview = !overview ? null : { total: enabled.length, updatedToday: enabled.filter(source => source.lastSuccessAt && new Date(source.lastSuccessAt).toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' }) === today).length, relogin: enabled.filter(source => source.status === 'relogin').length, failed: enabled.filter(source => source.status === 'failed').length }
+  const scopedOverview = !overview ? null : { total: enabled.length, updatedToday: enabled.filter(source => source.lastSuccessAt && new Date(source.lastSuccessAt).toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' }) === today).length, relogin: enabled.filter(source => !['mail','ready'].includes(source.connection?.state??'')||source.status==='relogin').length, failed: enabled.filter(source => source.status === 'failed').length }
   useEffect(() => {
     setFocusedSource(null)
     if (loading || !targetSource || !visibleSources.some(source => source.id === targetSource)) return
@@ -105,6 +105,7 @@ export function OpsPage() {
       <div className="ops-heading"><span><WalletCards size={17} />内部只读费用工作台</span><h1>Hoooho · 费用总控台</h1><p>集中查看各个平台的余额、用量、套餐与续费信息</p></div>
       <div className="ops-actions">
 
+        <HohoButton variant="secondary" onClick={()=>setParams(previous=>{const next=new URLSearchParams(previous);next.set('connect','gmail');return next})}><ShieldCheck size={16}/>连接费用来源</HohoButton>
         <HohoButton variant="secondary" onClick={() => setCreating(true)}><Plus size={16} />新增费用来源</HohoButton>
         <HohoButton loading={refreshingAll} onClick={refreshAll}><RefreshCw size={16} />立即更新全部</HohoButton>
 
@@ -113,7 +114,7 @@ export function OpsPage() {
 
     <div className="ops-billing-projects"><OpsProjectPicker fallback="hoooho" /></div>
     {targetSource && !loading && !visibleSources.some(source => source.id === targetSource) && <p className="ops-error" role="alert">该费用来源不存在或不属于当前项目，未确认已查看。</p>}
-    <div className="ops-security-note"><ShieldCheck size={18} /><span><strong>仅管理员可见</strong> 快照通过已授权接口读取，不生成公开图片链接；自动任务不会绕过验证码、MFA 或 CAPTCHA。</span></div>
+    <div className="ops-security-note"><ShieldCheck size={18} /><span><strong>仅管理员可见</strong> 仅通过官方接口和账单邮箱更新。不登录供应商网页，不扣款，历史快照保留。</span></div>
     {error && <div className="ops-error" role="alert"><AlertTriangle size={18} /><span>{error}</span><button onClick={() => setError('')} aria-label="关闭错误"><X size={16} /></button></div>}
 
     {!loading && !error && visibleSources.length > 0 && <Cashflow key={project} rows={visibleSources}
@@ -133,23 +134,23 @@ export function OpsPage() {
     <section className="ops-summary" aria-label="更新概览">
       <Summary label="费用来源总数" value={loading || !scopedOverview ? '—' : String(scopedOverview.total)} detail="已启用的采集来源" />
       <Summary label="今日已更新" value={loading || !scopedOverview ? '—' : String(scopedOverview.updatedToday)} detail="已启用来源 · 今天有成功采集（北京时间）" tone="success" />
-      <Summary label="需要重新登录" value={loading || !scopedOverview ? '—' : String(scopedOverview.relogin)} detail="已启用来源 · 自动任务已暂停" tone={scopedOverview?.relogin ? 'warning' : undefined} />
-      <Summary label="更新失败" value={loading || !scopedOverview ? '—' : String(scopedOverview.failed)} detail="已启用来源 · 仍保留最近成功快照" tone={scopedOverview?.failed ? 'error' : undefined} />
+      <Summary label="待连接" value={loading || !scopedOverview ? '—' : String(scopedOverview.relogin)} detail="尚未获得持续更新授权或需复核" tone={scopedOverview?.relogin ? 'warning' : undefined} />
+      <Summary label="更新失败" value={loading || !scopedOverview ? '—' : String(scopedOverview.failed)} detail="更新未成功，保留历史凭证" tone={scopedOverview?.failed ? 'error' : undefined} />
     </section>
 
     <nav className="ops-billing-categories" aria-label="费用用途分类">{[{id:'all',name:'全部分类'},...BILLING_CATEGORIES].map(item => <button type="button" key={item.id} aria-pressed={category===item.id} onClick={()=>setCategory(item.id)}>{item.name}<span>{loading||error?'—':projectSources.filter(source=>item.id==='all'||source.category===item.id).length}</span></button>)}</nav>
     <label className="ops-billing-mode-filter">计费结构<select aria-label="筛选计费结构" value={billingMode} onChange={event=>setBillingMode(event.target.value)}><option value="all">全部计费结构</option>{BILLING_MODES.map(mode=><option key={mode.id} value={mode.id}>{mode.name}</option>)}</select><span>同一平台可以同时包含订阅与按量费用，以实际账单为准。</span></label>
     <section className="ops-finance-filters" aria-label="费用状态筛选">{[{ id: 'all', label: '全部费用' }, { id: 'attention', label: '到期或不足' }, { id: 'unknown', label: '待核验' }, { id: 'normal', label: '已读取项暂无异常' }].map(filter => <button key={filter.id} type="button" aria-pressed={healthFilter === filter.id} onClick={() => setHealthFilter(filter.id)}>{filter.label}<strong>{loading || error ? '—' : visibleSources.filter(source => filter.id === 'all' || filter.id === 'attention' ? filter.id === 'all' || ['critical', 'warning', 'notice'].includes(source.health?.level ?? '') : (source.health?.level ?? 'unknown') === filter.id).length}</strong></button>)}</section>
     <section className="ops-sources-section">
-      <div className="ops-section-heading"><div><span>Latest snapshots</span><h2>费用来源快照</h2><p>自动读取费用字段并保留账单区域快照；未知或过期数据不视为正常。</p></div><p><Clock3 size={15} />自动任务每日 08:00（Asia/Shanghai）串行执行</p></div>
+      <div className="ops-section-heading"><div><span>Sources</span><h2>费用来源与授权</h2><p>接口提供用量和账期，邮箱提供收据或续费预告。缺失和过期信息单独标注。</p></div><p><Clock3 size={15} />接口任务每天 08:00（北京时间）</p></div>
       {loading ? <LoadingGrid /> : BILLING_CATEGORIES.map(group => { const groupSources=filteredSources.filter(source=>source.category===group.id); return groupSources.length ? <section className="ops-billing-category-section" key={group.id} aria-label={group.name} role="region"><header><h2>{group.name}</h2><span>{groupSources.length} 个来源</span></header><div className="ops-source-grid">{groupSources.map(source=><SourceCard key={source.id} source={source} token={token} targetEvent={focusedSource===source.id?targetEvent:null} targeted={targetSource===source.id} refreshing={refreshingId===source.id} onRefresh={()=>refreshOne(source)} onManage={()=>setManaging(source)} onConnect={()=>setParams(previous=>{const next=new URLSearchParams(previous);next.set('connect',source.id);return next})} onUpload={()=>setUploading(source)} onLarge={()=>setLarge(source)}/>)}</div></section> : null })}
       {!loading && !error && projectSources.length>0 && !filteredSources.length && <div className="ops-inbox-empty"><h2>当前筛选没有费用来源</h2><button type="button" onClick={()=>{setCategory('all');setBillingMode('all');setHealthFilter('all')}}>查看全部分类</button></div>}
     </section>
 
     {!loading && !error && !projectSources.length && <section className="ops-inbox-empty"><h2>该项目暂无费用来源</h2><p>可以新增来源，或在已有来源的管理中设置所属项目。</p></section>}
-    <section className="ops-inactive"><div><h2>暂不采集</h2><p>尚未启用的平台保留为普通文字，不创建截图任务。</p></div><ul>{inactiveSources.map((item) => <li key={item}>{item}</li>)}</ul></section>
+    <section className="ops-inactive"><div><h2>暂不采集</h2><p>暂不安排后台更新。</p></div><ul>{inactiveSources.map((item) => <li key={item}>{item}</li>)}</ul></section>
 
-    {connecting && <CaptureDialog key={connecting.id} source={connecting} token={token} onClose={closeConnection} onConnected={source=>{replace(source);closeConnection();void inbox?.refresh()}}/>}
+    {connecting && <CostConnections key={connecting} initial={connecting} token={token} onClose={closeConnection} onChanged={async()=>{await load();void inbox?.refresh()}}/>}
     {creating && <SourceDrawer projectId={project === 'all' ? 'hoooho' : project} title="新增费用来源" submitLabel="新增来源" onClose={() => setCreating(false)} onSubmit={async (values) => { const created = await createBillingSource(token, values); setSources((all) => [...all, created]); setCreating(false); await load() }} />}
     {managing && <ManageDrawer source={managing} token={token} onImport={() => { setUploading(managing); setManaging(null) }} onClose={() => setManaging(null)} onSaved={(updated) => { replace(updated); setManaging(updated) }} />}
     {uploading && <UploadDrawer source={uploading} token={token} onClose={() => setUploading(null)} onUploaded={(updated) => { replace(updated); setUploading(null) }} />}
@@ -169,23 +170,26 @@ function SourceCard({ source, token, targetEvent, targeted, refreshing, onRefres
   useEffect(() => setImageReady(false), [source.latestSnapshot?.id])
   const viewed = useOpsViewedReceipt(targetEvent, Boolean(targetEvent?.startsWith(`billing:${source.id}:`) && (!targetEvent.includes(':snapshot:') || imageReady)))
   const state = statusMap[source.status]
+  const mail = source.method==='mail'
+  const statusLabel = source.status==='failed'||source.status==='relogin'||source.status==='updating'?state.label:
+    source.connection?.state==='mail'?'邮箱已同步':source.directImport || source.id==='godaddy-domain'?state.label:source.connection?.label||state.label
   return <article className="ops-source-card" id={`billing-source-${source.id}`} tabIndex={-1} data-target={targeted}>
     <header>
-      <div className="ops-source-identity"><span className="ops-source-icon" aria-hidden="true">{source.icon}</span><div><h3>{source.name}</h3><p>{source.directImport?'官方费用读取':methodMap[source.method]} · {frequencyMap[source.frequency]}</p></div></div>
-      <span className="ops-status" data-tone={state.tone}>{source.status === 'updating' ? <RefreshCw className="ops-spin" /> : source.status === 'success' ? <Check /> : source.status === 'relogin' ? <LogIn /> : <Clock3 />}{state.label}</span>
+      <div className="ops-source-identity"><span className="ops-source-icon" aria-hidden="true">{source.icon}</span><div><h3>{source.name}</h3><p>{mail?'账单邮箱':source.id==='godaddy-domain'||source.id==='railway-volume'?'官方 API':'官方 API · 账单邮箱'}{!source.enabled?' · 已停用':source.nextRunAt?' · '+frequencyMap[source.frequency]:''}</p></div></div>
+      <span className="ops-status" data-tone={state.tone}>{source.status === 'updating' ? <RefreshCw className="ops-spin" /> : source.status === 'success' ? <Check /> : source.status === 'relogin' ? <LogIn /> : <Clock3 />}{statusLabel}</span>
     </header>
-    <p className="ops-billing-mode-tags">{source.billing?.modeNames.join(' · ') || '计费结构待核实'}</p><BillingFacts source={source}/><div className="ops-source-meta"><span>最近成功更新</span><strong>{formatTime(source.lastVerifiedAt ?? source.lastSuccessAt)}</strong></div>
+    <p className="ops-billing-mode-tags">{source.billing?.modeNames.join(' · ') || '计费结构待核实'}</p><BillingFacts source={source}/><div className="ops-source-meta"><span>{mail?'最近同步':'最近有效读取'}</span><strong>{formatTime(mail?source.forecast?.mailSync?.at??null:source.lastVerifiedAt ?? source.lastSuccessAt)}</strong></div>
     {stale(source) && <div className="ops-stale"><AlertTriangle size={15} />最新更新失败，当前显示的是 {formatTime(source.lastSuccessAt)} 快照</div>}
-    <button className="ops-snapshot" onClick={source.latestSnapshot ? onLarge : source.billing?.connectable ? onConnect : onManage} aria-label={source.latestSnapshot ? `查看 ${source.name} 快照大图` : `连接 ${source.name} 费用采集`}>
+    {source.latestSnapshot && <button className="ops-snapshot" onClick={source.latestSnapshot ? onLarge : source.billing?.connectable ? onConnect : onManage} aria-label={source.latestSnapshot ? `查看 ${source.name} 快照大图` : `连接 ${source.name} 费用采集`}>
       {snapshot.loading ? <div className="ops-snapshot-state"><RefreshCw className="ops-spin" /><span>正在安全读取快照</span></div> : snapshot.url ? <CompleteImage loading="lazy" src={snapshot.url} data-snapshot-id={source.latestSnapshot?.id} onLoad={async event => { const image = event.currentTarget; const id = image.dataset.snapshotId; try { await image.decode() } catch { return }; if (id === snapshotId.current && image.isConnected) setImageReady(true) }} alt={`${source.name} 最新费用页面快照`} /> : <div className="ops-snapshot-state"><ImageOff /><strong>{source.id === 'godaddy-domain' && source.health?.observedAt ? '官方到期数据已读取' : '尚无页面快照'}</strong><span>{source.connection?.detail ?? '等待自动采集授权，旧快照会继续保留。'}</span></div>}
-    </button>
+    </button>}
     {viewed.error && <p className="ops-image-error" role="alert">查看状态同步失败：{viewed.error} <button type="button" onClick={viewed.retry}>重新确认查看</button></p>}
     {snapshot.error && <p className="ops-image-error">{snapshot.error}</p>}
     <footer>
       <button onClick={source.latestSnapshot ? onLarge : onManage}>{source.latestSnapshot ? <><Eye size={15} />查看大图</> : <><Settings2 size={15} />{'采集状态'}</>}</button>
       <a href={source.platformUrl} target="_blank" rel="noreferrer"><ExternalLink size={15} />打开原平台</a>
-      <button onClick={onRefresh} disabled={refreshing}>{<RefreshCw className={refreshing ? 'ops-spin' : ''} size={15} />}{refreshing ? '更新中' : source.status === 'relogin' ? '验证会话并更新' : '立即更新'}</button>
-      {source.billing?.connectable && <button type="button" onClick={onConnect}><LogIn size={15}/>{source.connection?.state==='ready'?'重新核对连接':'连接采集'}</button>}
+      {(source.directImport||source.id==='godaddy-domain') && <button onClick={onRefresh} disabled={refreshing}>{<RefreshCw className={refreshing ? 'ops-spin' : ''} size={15} />}{refreshing ? '更新中' : '立即更新'}</button>}
+      {source.billing?.connectable && <button type="button" onClick={onConnect}><LogIn size={15}/>{'连接设置'}</button>}
       <button onClick={onManage}><Settings2 size={15} />管理</button>
     </footer>
   </article>
@@ -216,7 +220,7 @@ function useSnapshotUrl(token: string, sourceId: string, snapshotId: string | nu
 
 function LoadingGrid() { return <div className="ops-source-grid" aria-label="正在读取费用来源">{Array.from({ length: 6 }, (_, index) => <div className="ops-source-card ops-source-skeleton" key={index}><i /><i /><i /></div>)}</div> }
 
-const defaultInput: BillingSourceInput = { name: '', icon: '', platformUrl: '', method: 'automatic-screenshot', frequency: 'daily', notes: '', loginUrl: '', targetDescription: '', targetSelector: '', waitCondition: '', enabled: true }
+const defaultInput: BillingSourceInput = { name: '', icon: '', platformUrl: '', method: 'api', frequency: 'daily', notes: '', loginUrl: '', targetDescription: '', targetSelector: '', waitCondition: '', enabled: true }
 
 function BillingClassificationFields({form,field}:{form:BillingSourceInput;field:<K extends keyof BillingSourceInput>(key:K,value:BillingSourceInput[K])=>void}) { return <><Field label="用途分类"><select aria-label="用途分类" value={form.category??'other'} onChange={event=>field('category',event.target.value)}>{BILLING_CATEGORIES.map(category=><option value={category.id} key={category.id}>{category.name}</option>)}</select></Field><fieldset className="ops-billing-mode-fieldset"><legend>计费结构（可多选）</legend><div className="ops-billing-mode-choices">{BILLING_MODES.map(mode=><label key={mode.id}><input type="checkbox" checked={form.billingModes?.includes(mode.id)??false} onChange={event=>field('billingModes',event.target.checked?[...(form.billingModes??[]),mode.id]:(form.billingModes??[]).filter(id=>id!==mode.id))}/>{mode.name}</label>)}</div></fieldset></> }
 
@@ -230,9 +234,8 @@ function SourceDrawer({ title, submitLabel, source, projectId = 'hoooho', onClos
       <BillingClassificationFields form={form} field={field}/><Field label="所属项目"><select value={form.projectId ?? 'hoooho'} onChange={event => field('projectId', event.target.value)}>{OPS_PROJECTS.map(project => <option value={project.id} key={project.id}>{project.name}</option>)}</select></Field><Field label="平台名称"><input required maxLength={120} value={form.name} onChange={(event) => field('name', event.target.value)} /></Field>
       <Field label="平台图标缩写"><input maxLength={8} placeholder="例如 RW" value={form.icon} onChange={(event) => field('icon', event.target.value)} /></Field>
       <Field wide label="原平台费用页面地址"><input required type="url" placeholder="https://" value={form.platformUrl} onChange={(event) => field('platformUrl', event.target.value)} /></Field>
-      <Field label="更新方式"><select value={form.method} onChange={(event) => field('method', event.target.value as BillingMethod)}>{Object.entries(methodMap).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field>
+      <Field label="更新方式"><input readOnly value={source ? methodMap[source.method] : '自定义预测规则'}/></Field>
       <Field label="更新频率"><select value={form.frequency} onChange={(event) => field('frequency', event.target.value as BillingFrequency)}>{Object.entries(frequencyMap).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field>
-      {form.method === 'automatic-screenshot' && <><Field wide label="登录页面地址（可选）"><input type="url" placeholder="https://" value={form.loginUrl ?? ''} onChange={(event) => field('loginUrl', event.target.value)} /></Field><Field wide label="截图目标区域说明"><textarea placeholder="例如：账单页中的余额、用量与套餐区域" value={form.targetDescription ?? ''} onChange={(event) => field('targetDescription', event.target.value)} /></Field><p className="ops-module-muted">账单区域、读取字段与隐私遮罩需在服务器采集配置中核验。</p></>}
       <Field wide label="备注"><textarea value={form.notes} onChange={(event) => field('notes', event.target.value)} /></Field>
     </div>{error && <p className="ops-form-error">{error}</p>}<DrawerFooter saving={saving} onClose={onClose} submitLabel={submitLabel} /></form>
   </Drawer>
@@ -243,7 +246,7 @@ function ManageDrawer({ source, token, onClose, onSaved, onImport }: { source: B
   useEffect(() => { getBillingHistory(token, source.id).then((data) => setHistory(data.snapshots)).catch((cause) => setHistoryError(cause.message)) }, [token, source.id])
   const toggleImportant = async (snapshot: BillingSnapshot) => { const updated = await updateBillingSnapshot(token, source.id, snapshot.id, !snapshot.important); setHistory((all) => all.map((item) => item.id === updated.id ? updated : item)) }
   return <Drawer title="管理费用来源" subtitle={source.name} onClose={onClose}>
-    <p className="ops-module-muted">{source.connection?.label} · {source.connection?.detail}</p><p className="ops-module-muted">点击来源卡片的连接采集，在控制台完成首次平台登录和账单核对；以后由后台更新。</p>
+    <p className="ops-module-muted">{source.connection?.label} · {source.connection?.detail}</p><p className="ops-module-muted">通过连接费用来源管理官方接口与账单邮箱。历史截图不会触发自动读取。</p>
     <SourceDrawerContent source={source} onSubmit={async (values) => onSaved(await updateBillingSource(token, source.id, values))} onClose={onClose} />
     <button type="button" className="ops-legacy-import" onClick={onImport}>补充历史截图（可选）</button>
     <section className="ops-history"><div><History size={18} /><span><h3>最近 30 天快照</h3><p>重要记录不会自动清理</p></span></div>{historyError && <p className="ops-form-error">{historyError}</p>}{history.length === 0 ? <p className="ops-history-empty">尚无快照记录。</p> : <ul>{history.map((snapshot) => <li key={snapshot.id} data-result={snapshot.result}><span><strong>{formatTime(snapshot.createdAt)}</strong><small>{methodMap[snapshot.method]} · {snapshot.result === 'success' ? '成功' : snapshot.failureReason}</small></span><button onClick={() => toggleImportant(snapshot)} aria-pressed={snapshot.important}>{snapshot.important ? '已标记重要' : '标记为重要'}</button></li>)}</ul>}</section>
@@ -257,7 +260,7 @@ function SourceDrawerContent({ source, onSubmit, onClose }: { source: BillingSou
   const submit = async (event: React.FormEvent) => { event.preventDefault(); setSaving(true); setError(''); try { await onSubmit(form) } catch (cause) { setError(cause instanceof Error ? cause.message : '保存失败') } finally { setSaving(false) } }
   return <form onSubmit={submit}><div className="ops-form-grid">
     <BillingClassificationFields form={form} field={field}/><Field label="所属项目"><select value={form.projectId ?? 'hoooho'} onChange={event => field('projectId', event.target.value)}>{OPS_PROJECTS.map(project => <option value={project.id} key={project.id}>{project.name}</option>)}</select></Field><Field label="平台名称"><input required value={form.name} onChange={(event) => field('name', event.target.value)} /></Field><Field label="图标缩写"><input maxLength={8} value={form.icon} onChange={(event) => field('icon', event.target.value)} /></Field>
-    <Field wide label="原平台费用页面地址"><input required type="url" value={form.platformUrl} onChange={(event) => field('platformUrl', event.target.value)} /></Field><Field label="更新方式"><select value={form.method} onChange={(event) => field('method', event.target.value as BillingMethod)}>{Object.entries(methodMap).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field><Field label="更新频率"><select value={form.frequency} onChange={(event) => field('frequency', event.target.value as BillingFrequency)}>{Object.entries(frequencyMap).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field><Field wide label="截图目标区域说明"><textarea value={form.targetDescription ?? ''} onChange={(event) => field('targetDescription', event.target.value)} /></Field><Field wide label="备注"><textarea value={form.notes} onChange={(event) => field('notes', event.target.value)} /></Field>
+    <Field wide label="原平台费用页面地址"><input required type="url" value={form.platformUrl} onChange={(event) => field('platformUrl', event.target.value)} /></Field><Field label="更新方式"><input readOnly value={source ? methodMap[source.method] : '自定义预测规则'}/></Field><Field label="更新频率"><select value={form.frequency} onChange={(event) => field('frequency', event.target.value as BillingFrequency)}>{Object.entries(frequencyMap).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field><Field wide label="备注"><textarea value={form.notes} onChange={(event) => field('notes', event.target.value)} /></Field>
   </div>{error && <p className="ops-form-error">{error}</p>}<DrawerFooter saving={saving} onClose={onClose} submitLabel="保存设置" /></form>
 }
 

@@ -47,6 +47,7 @@ import { HealthRecordOrganizationService } from './ai/health-record-organization
 import { AudioTranscriptionService, AudioTranscriptionError } from './ai/audio-transcription-service.mjs'
 import { MedicalSummaryError } from './ai/medical-summary-service.mjs'
 import { SafeAIProviderError } from './ai/providers/provider-config.mjs'
+import { billingIngest, connectionApi } from './ops/cost-connections.mjs'
 import { CaptureWorkerClient, handleCaptureApi } from './ops/capture-worker-client.mjs'
 import { OpsWorkspaceService } from './ops/workspace-service.mjs'
 import { createBillingCollectors } from './ops/capture-collectors.mjs'
@@ -288,8 +289,10 @@ async function readAuthPayload(request) {
 
 async function handleOps(request, response, pathname) {
   if (!pathname.startsWith('/api/ops')) return false
+  if (await billingIngest(request,response,pathname,ops,readJson,sendJson)) return true
   const payload = await readAuthPayload(request)
   assertOpsAccess(payload, { ownerEmail: authConfig.opsOwnerEmail })
+  if (await connectionApi(request,response,pathname,ops,readJson,sendJson)) return true
   if (await handleCaptureApi({ request, response, pathname, readJson, send: sendJson, vault: captureWorker, ops, actorId: payload.sub })) return true
   if (pathname === '/api/ops/capabilities' && request.method === 'GET') { sendJson(response, 200, await capabilities.overview()); return true }
   if (pathname === '/api/ops/capabilities/search' && request.method === 'POST') { sendJson(response, 200, capabilities.search((await readJson(request)).query)); return true }

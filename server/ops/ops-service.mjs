@@ -1,4 +1,5 @@
 import path from 'node:path'
+import { BillingConnections } from './cost-connections.mjs'
 import { costImportConfigured, collectCostImport } from './cost-imports.mjs'
 import { costMailConfigured, collectCostMail } from './cost-mail.mjs'
 import { forecastFor, rememberCost, parseCostRule } from './cost-forecast.mjs'
@@ -14,7 +15,7 @@ import { isOpsProject, opsProjectId } from '../../shared/ops-projects.mjs'
 export const OPS_SNAPSHOT_MAX_BYTES = 12 * 1024 * 1024
 export const OPS_SNAPSHOT_REQUEST_MAX_LENGTH = 17_000_000
 
-const METHODS = new Set(['api', 'automatic-screenshot', 'manual-screenshot'])
+const METHODS = new Set(['api','mail','manual-screenshot'])
 const FREQUENCIES = new Set(['daily', 'weekly', 'manual'])
 const IMAGE_TYPES = new Map([['image/jpeg', 'jpg'], ['image/png', 'png'], ['image/webp', 'webp']])
 const inactiveSources = ['SMS', 'OCR', 'Vector DB', 'Maps', 'Google Play', '其他尚未启用的平台']
@@ -22,6 +23,8 @@ const iso = (value = new Date()) => value.toISOString()
 const cleanText = (value, max = 500) => String(value ?? '').trim().slice(0, max)
 const nullableText = (value, max = 500) => cleanText(value, max) || null
 
+const mailOnly = new Set(['resend','chatgpt-codex','figma','apple-developer'])
+const byMail = id => id!=='railway-volume' && initialBillingSources.some(x=>x.id===id)
 const source = (id, name, icon, platformUrl, method, frequency, notes, status = 'unconfigured') => ({
   id, name, icon, platformUrl, method, frequency, notes, status, enabled: true,
   loginUrl: null, targetDescription: null, targetSelector: null, waitCondition: null,
@@ -30,17 +33,17 @@ const source = (id, name, icon, platformUrl, method, frequency, notes, status = 
 })
 
 export const initialBillingSources = [
-  source('aliyun', '阿里云（含百炼）', 'AL', 'https://usercenter2.aliyun.com/', 'automatic-screenshot', 'daily', '云服务器、模型调用和账户费用；等待账单页持续授权。'),
-  source('apple-developer', 'Apple Developer', 'AP', 'https://developer.apple.com/account', 'automatic-screenshot', 'weekly', '开发者年费与会员到期；等待授权，不绕过二次验证。'),
-  source('railway', 'Railway', 'RW', 'https://railway.com/account/billing', 'automatic-screenshot', 'daily', '待配置已授权的只读登录会话与账单区域。'),
-  source('railway-volume', 'Railway Volume', 'RV', 'https://railway.com/account/billing', 'automatic-screenshot', 'daily', '与 Railway 账单页同源，单独保留存储用量快照。'),
-  source('openai', 'OpenAI API', 'OA', 'https://platform.openai.com/usage', 'automatic-screenshot', 'daily', '账单页面自动截图；产品调用密钥不等于组织账单授权。'),
-  source('resend', 'Resend', 'RE', 'https://resend.com/settings/billing', 'automatic-screenshot', 'daily', '待确认页面访问条款和登录会话稳定性。'),
-  source('cloudflare', 'Cloudflare', 'CF', 'https://dash.cloudflare.com/', 'automatic-screenshot', 'daily', '待配置只读账单页和截图区域。'),
+  source('aliyun', '阿里云（含百炼）', 'AL', 'https://usercenter2.aliyun.com/', 'api', 'daily', '可用额度可能包含信用额度。'),
+  source('apple-developer', 'Apple Developer', 'AP', 'https://developer.apple.com/account', 'mail', 'weekly', '根据官方账单和已验证的付款凭证更新。'),
+  source('railway', 'Railway', 'RW', 'https://railway.com/account/billing', 'api', 'daily', '工作区用量为估计值，实际付款以结算凭证为准。'),
+  source('railway-volume', 'Railway Volume', 'RV', 'https://railway.com/account/billing', 'api', 'daily', '工作区存储用量，已并入 Railway 总费用。'),
+  source('openai', 'OpenAI API', 'OA', 'https://platform.openai.com/usage', 'api', 'daily', '组织 API 成本与充值凭证分开核算。'),
+  source('resend', 'Resend', 'RE', 'https://resend.com/settings/billing', 'mail', 'daily', '根据官方账单和已验证的付款凭证更新。'),
+  source('cloudflare', 'Cloudflare', 'CF', 'https://dash.cloudflare.com/', 'api', 'daily', '根据官方账单和已验证的付款凭证更新。'),
   source('godaddy-domain', '域名 / hoooho.com', 'DN', 'https://dc.console.aliyun.com/next/index#/domain-list/all', 'api', 'daily', '自动读取官方域名注册到期事件；账户扣款信息待授权。'),
-  source('github', 'GitHub', 'GH', 'https://github.com/settings/billing', 'automatic-screenshot', 'weekly', '待配置已授权会话；出现二次验证时暂停并提示重新登录。'),
-  source('figma', 'Figma', 'FG', 'https://www.figma.com/settings', 'automatic-screenshot', 'daily', '等待专用账单浏览器授权与区域配置。'),
-  source('chatgpt-codex', 'ChatGPT / Codex', 'AI', 'https://chatgpt.com/', 'automatic-screenshot', 'daily', '等待专用账单浏览器授权；会话失效后暂停，不绕过账户验证。')
+  source('github', 'GitHub', 'GH', 'https://github.com/settings/billing', 'api', 'weekly', '根据官方账单和已验证的付款凭证更新。'),
+  source('figma', 'Figma', 'FG', 'https://www.figma.com/settings', 'mail', 'daily', '根据官方账单和已验证的付款凭证更新。'),
+  source('chatgpt-codex', 'ChatGPT / Codex', 'AI', 'https://chatgpt.com/', 'mail', 'daily', '根据官方账单和已验证的付款凭证更新。')
 ]
 
 const emptyData = { sources: initialBillingSources, snapshots: [], inactiveSources }
@@ -150,6 +153,7 @@ export class OpsService {
   #logger
   #reminderRules
   #env
+  connections
   #importCost
   #fetchMail
   #mailJob
@@ -159,7 +163,8 @@ export class OpsService {
     const directory = options.dataDirectory ?? process.cwd()
     this.#store = options.store ?? new JsonStore(path.join(directory, 'ops', 'billing-sources.json'), emptyData)
     this.#storage = options.storage ?? new OpsSnapshotStorage(path.join(directory, 'ops', 'snapshots'))
-    this.#env = options.costEnv ?? process.env
+    this.connections = new BillingConnections(directory, options.costEnv ?? process.env, options.importCost ?? collectCostImport)
+    this.#env = this.connections.env
     this.#importCost = options.importCost ?? collectCostImport
     this.#fetchMail = options.fetchMail ?? collectCostMail
     this.#collectors = options.collectors ?? {}
@@ -178,11 +183,20 @@ export class OpsService {
   async #readAndRepair() {
     const current = normalizeData(await this.#store.read())
     const ids = new Set(current.sources.map((item) => item?.id).filter(Boolean))
-    if (current.automationPolicyVersion === 1 && initialBillingSources.every((item) => ids.has(item.id))) return current
+    if (current.automationPolicyVersion === 2 && initialBillingSources.every((item) => ids.has(item.id))) return current
     return normalizeData(await this.#store.update((raw) => {
       const data = normalizeData(raw), currentIds = new Set(data.sources.map((item) => item?.id).filter(Boolean))
-      const sources = data.sources.map(item => initialBillingSources.some(s => s.id === item.id) && !raw.automationPolicyVersion ? { ...item, ...(item.id === 'godaddy-domain' && item.name === 'GoDaddy / hoooho.com' ? { name: '域名 / hoooho.com', platformUrl: 'https://dc.console.aliyun.com/next/index#/domain-list/all' } : {}), method: item.id === 'godaddy-domain' ? 'api' : 'automatic-screenshot', frequency: item.frequency === 'manual' ? 'daily' : item.frequency, status: item.status === 'manual' ? 'unconfigured' : item.status } : item)
-      return { ...data, automationPolicyVersion: 1, sources: [...sources, ...initialBillingSources.filter((item) => !currentIds.has(item.id))] }
+      const sources = data.sources.map(item => {
+        const def = initialBillingSources.find(i=>i.id===item.id)
+        if(!def) return item.method==='automatic-screenshot'?{...item,method:'api'}:item
+        const fromPage = item.method==='automatic-screenshot' && item.observation?.origin!=='api'
+        const reset = fromPage && ['relogin','failed','updating','manual','success'].includes(item.status) && !item.observation
+        const oldDefault = /等待账单页持续授权|等待授权，不绕过|待配置已授权|与 Railway 账单页同源|账单页面自动截图|待确认页面访问|待配置只读账单页|等待专用账单浏览器|等待专用账单|^等待专用/.test(item.notes || '')
+        return {...item, method:def.method, notes:oldDefault?def.notes:item.notes,
+          ...(reset?{status:'unconfigured',lastFailureReason:null}:{}),
+          ...(item.id==='godaddy-domain' && item.name==='GoDaddy / hoooho.com'?{name:def.name,platformUrl:def.platformUrl}:{})}
+      })
+      return { ...data, automationPolicyVersion:2, sources:[...sources,...initialBillingSources.filter(i=>!currentIds.has(i.id))] }
     }))
   }
 
@@ -217,13 +231,28 @@ export class OpsService {
       const dueDay = new Date(Date.parse(lastDay) + 7 * 86400000).toISOString().slice(0, 10)
       if (nextRunAt.toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' }) < dueDay) nextRunAt = getNextOpsRunAt(new Date(Date.parse(`${dueDay}T00:00:00+08:00`) - 1))
     }
-    const connection = this.#collectorStatus(item), connectedFields = this.#getConnectedFields(item)
+    const direct = costImportConfigured(item.id,this.#env) || item.id==='godaddy-domain'
+    const mailConfigured = byMail(item.id) && (costMailConfigured(this.#env) || this.connections.mailActive)
+    const synced = mailConfigured && item.mailSync?.ok && +now-Date.parse(item.mailSync.at)<36*3600000
+    const connection = direct ? this.#collectorStatus(item) : {
+      state:synced?'mail':mailConfigured?'pending':'authorization',
+      label:synced?'邮箱已同步':mailConfigured?'等待邮箱更新':item.observation?.origin==='api'?'单次读取，待授权':'待授权',
+      detail:synced?(item.costEvents?.length?'凭证请在扣款总表查看，邮件未提供实时用量。':'尚未匹配到该平台的有效账单。'):mailOnly.has(item.id)?'连接 Gmail 并核对收款方和金额。':item.id==='railway-volume'?'共享 Railway 官方授权，不额外计费。':'持续同步需要官方费用权限，或通过邮箱核实账单。'
+    }
+    const connectedFields = this.#getConnectedFields(item)
     const billing = billingDefinition(item, connectedFields), fieldRows = billingFieldRows(item, connection, connectedFields)
+    if(!direct)nextRunAt=null
+    for(const row of fieldRows) {
+      if(!row.metric)row.reason=direct?'接口未提供':mailConfigured?'待核验':'待授权'
+      if(item.id==='aliyun'&&row.key==='balance')row.label='账户可用额度'
+      if(item.id.startsWith('railway')&&row.key==='currentCost'&&item.observation?.facts?.quotaKind==='included') row.label='用量估算'
+    }
     let health = billingHealth(item, now, rules)
     if (health.level === 'normal' && fieldRows.some(row => row.state !== 'available')) health = { ...health, level: 'unknown', label: '部分字段待核验' }
-    const forecast = forecastFor(item, health, now)
+    const forecast = forecastFor({...item,mailSync:mailConfigured?item.mailSync:null}, health, now)
+    if(!direct && !item.observation && !item.costRule && !forecast.date && !forecast.detail && item.enabled) forecast.reason=connection.detail
     return { ...publicSource(item, snapshots), forecast, directImport: costImportConfigured(item.id, this.#env),
-      mailConfigured: costMailConfigured(this.#env), category: billing.category, billingModes: billing.modes, billing, fieldRows, connection, health, nextRunAt: nextRunAt?.toISOString() ?? null }
+      mailConfigured, category: billing.category, billingModes: billing.modes, billing, fieldRows, connection, health, nextRunAt: nextRunAt?.toISOString() ?? null }
   }
 
   async create(input, now = new Date()) {
@@ -242,6 +271,8 @@ export class OpsService {
       const data = normalizeData(raw), index = data.sources.findIndex((item) => item.id === id)
       if (index < 0) throw new OpsError('费用来源不存在', 404, 'OPS_SOURCE_NOT_FOUND')
       const current = data.sources[index], values = cleanSourceInput(input, current)
+      const builtIn = initialBillingSources.find(i=>i.id===id)
+      if(builtIn)values.method=builtIn.method
       if (!values.name) throw new OpsError('请输入平台名称', 400, 'OPS_SOURCE_NAME_REQUIRED')
       if (!validSourceUrl(values.platformUrl)) throw new OpsError('请输入 HTTPS 费用页面地址', 400, 'OPS_SOURCE_URL_REQUIRED')
       selected = { ...current, ...values, status: values.method === 'manual-screenshot' && current.status === 'unconfigured' ? 'manual' : current.status, updatedAt: iso(now) }
@@ -309,7 +340,8 @@ export class OpsService {
     const direct = costImportConfigured(item.id, this.#env)
     const collector = direct
       ? (_item, {signal}) => this.#importCost(id, {env:this.#env, now, signal})
-      : this.#collectors[item.id] ?? this.#collectors[item.method]
+      : this.#collectors[item.id] ?? (item.method==='api' ? this.#collectors.api : undefined)
+    if (!collector && initialBillingSources.some(i=>i.id===id)) return this.get(id)
     if (!collector) {
       await this.#recordAttempt(id, 'unconfigured', item.method === 'api' ? '官方 API 连接器尚未配置。' : '已授权登录会话或截图连接器尚未配置。', item.method, now)
       return this.get(id)
@@ -336,7 +368,11 @@ export class OpsService {
     }
   }
 
-  async refresh(id, now = new Date()) {
+  async refresh(id, now = new Date(), skipMail = false) {
+    if(!skipMail && costMailConfigured(this.#env)) {
+      const {sources}=await this.#readAndRepair()
+      await this.#syncMail(now,sources.filter(item=>item.id===id),false)
+    }
     const pending = this.#refreshes.get(id)
     if (pending) return pending
     const operation = this.#refresh(id, now)
@@ -358,15 +394,20 @@ export class OpsService {
     }
     let events
     try { events = await this.#mailJob } catch { events = null }
+    return this.applyMail(events, now, ids)
+  }
+
+  async applyMail(events, now, ids = new Set(initialBillingSources.map(s=>s.id).filter(byMail)), single = false) {
+    await this.#readAndRepair()
     const at = iso(now), ok = Array.isArray(events)
     await this.#store.update(raw => {
       const data = normalizeData(raw)
       return {...data, sources:data.sources.map(item => {
         if (!ids.has(item.id) || !item.enabled || item.frequency==='manual' || item.mailSync?.at > at) return item
-        const ledger = new Map((item.costEvents || []).filter(e=>!ok || e.kind!=='upcoming').map(e=>[e.id,e]))
+        const ledger = new Map((item.costEvents || []).filter(e=>single || !ok || e.kind!=='upcoming').map(e=>[e.id,e]))
         if (ok) for (const event of events) if (event.sourceId===item.id) ledger.set(event.id,event)
         const costEvents = [...ledger.values()].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,480)
-        return {...item, mailSync:{at,ok}, costEvents}
+        return {...item, ...(!single?{mailSync:{at,ok}}:{}), costEvents}
       })}
     })
   }
@@ -380,7 +421,7 @@ export class OpsService {
       await this.#syncMail(now, data.sources.filter(s => !projectId || opsProjectId(s.projectId)===projectId), false)
       for (const item of data.sources) {
         if (!item.enabled || item.frequency === 'manual' || (projectId && opsProjectId(item.projectId) !== projectId)) continue
-        try { await this.refresh(item.id, now) } catch { /* isolate a single source/storage failure */ }
+        try { await this.refresh(item.id, now, true) } catch { /* isolate a single source/storage failure */ }
       }
       return this.list(now)
     })()
@@ -399,7 +440,7 @@ export class OpsService {
       const attemptedToday = !['unconfigured', 'updating'].includes(item.status) && item.lastAttemptAt && new Date(item.lastAttemptAt).toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' }) === today
       const attemptedRecently = !['unconfigured', 'updating'].includes(item.status) && item.lastAttemptAt && Date.parse(today) - Date.parse(new Date(item.lastAttemptAt).toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' })) < 7 * 86_400_000
       if (attemptedToday || (item.frequency === 'weekly' && attemptedRecently)) continue
-      try { await this.refresh(item.id, now) } catch { /* keep later sources running */ }
+      try { await this.refresh(item.id, now, true) } catch { /* keep later sources running */ }
     }
     return this.list(now)
   }

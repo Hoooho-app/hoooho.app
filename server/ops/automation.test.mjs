@@ -4,10 +4,9 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import sharp from 'sharp'
-import { chromium } from 'playwright-core'
 import { billingHealth, cleanBillingFacts, DEFAULT_REMINDERS } from './billing-health.mjs'
 import { createBillingCollectors, parseBillingFields } from './capture-collectors.mjs'
-import { OpsService } from './ops-service.mjs'
+import { initialBillingSources, OpsService } from './ops-service.mjs'
 import { OpsWorkspaceService } from './workspace-service.mjs'
 import { OpsOverviewService } from './overview-service.mjs'
 const now = new Date('2026-11-01T04:00:00Z')
@@ -97,38 +96,67 @@ test('official domain adapter extracts only expiration evidence without credenti
   const result = await adapter.collectors['godaddy-domain']()
   assert.equal(requested, 'https://rdap.verisign.com/com/v1/domain/hoooho.com'); assert.equal(result.facts.dueKind, 'domain-expiry'); assert.doesNotMatch(JSON.stringify(result), /never persist/)
 })
-test('real Chromium captures a synthetic billing region, masks private area and extracts explicit fields', async t => {
-  const browser = await chromium.launch({ headless: true }); t.after(() => browser.close())
-  const context = await browser.newContext({ viewport: { width: 1000, height: 800 } })
-  const html = '<div id="ready">authorized synthetic account</div><section id="bill" style="width:500px;height:200px"><span class="due">2026-12-10</span><span class="balance">42.50</span><span class="private">SYNTHETIC PRIVATE FIELD</span></section>'
-  const fetchNavigation = async url => ({ status: url.includes('redirect-test') ? 302 : 200, headers: { 'Content-Type': 'text/html', ...(url.includes('redirect-test') ? { Location: 'https://foreign.example.test/private' } : {}) }, body: html })
-  const env = { OPS_BROWSER_CDP_URL: 'synthetic-only', OPS_CAPTURE_PROFILES: JSON.stringify({ railway: { url: 'https://railway.com/synthetic-billing', selector: '#bill', readySelector: '#ready', privacyReviewed: true, maskSelectors: ['.private'], currency: 'USD', dueKind: 'payment', fields: { dueAt: '.due', balance: '.balance' } } }) }
-  const adapter = createBillingCollectors({ env, connect: async () => browser, fetchNavigation })
-  const result = await adapter.collectors['automatic-screenshot']({ id: 'railway' })
-  const image = await sharp(Buffer.from(result.dataUrl.split(',')[1], 'base64')).metadata()
-  const pixels = await sharp(Buffer.from(result.dataUrl.split(',')[1], 'base64')).removeAlpha().raw().toBuffer()
-  let maskedPixels = 0
-  for (let index = 0; index < pixels.length; index += 3) if (pixels[index] === 255 && pixels[index + 1] === 0 && pixels[index + 2] === 255) maskedPixels++
-  assert.ok(maskedPixels > 100, 'private field must be covered by the screenshot mask')
-  assert.equal(image.width, 500); assert.equal(image.height, 200); assert.equal(result.facts.balance, 42.5); assert.equal(result.facts.dueAt, '2026-12-10'); assert.equal((await context.pages()).length, 0)
+test('legacy login, browser and worker settings cannot enable any web collector', async t => {
+  const dataDirectory = await fixture(t)
+  const denied = []
+  const forbidden = name => () => { denied.push(name); throw Error('unexpected browser access') }
+  const env = {
+    OPS_BROWSER_CDP_URL: 'https://private.example.test/',
+    OPS_CAPTURE_WORKER_URL: 'https://worker.example.test/',
+    OPS_CAPTURE_WORKER_TOKEN: 'synthetic-only',
+    OPS_CAPTURE_PROFILES: JSON.stringify({ railway: { url: 'https://railway.com/synthetic-billing', selector: '#bill',
+      readySelector: '#ready', privacyReviewed: true, maskSelectors: ['.private'], fields: { balance: '.balance' } } })
+  }
+  const requests = []
+  const fetchImpl = async (url, options) => {
+    requests.push([url, options.redirect])
+    return Response.json({ ldhName: 'HOOOHO.COM', events: [{ eventAction: 'expiration', eventDate: '2029-05-01T00:00:00Z' }] })
+  }
+  const worker = { configured: true, profile: forbidden('profile'), status: forbidden('status'), capture: forbidden('capture') }
+  const adapter = createBillingCollectors({ env, worker, fetchImpl, connect: forbidden('CDP'), fetchNavigation: forbidden('navigation') })
+  assert.deepEqual(Object.keys(adapter.collectors), ['godaddy-domain'])
+  assert.equal(initialBillingSources.length, 11)
+  for (const entry of initialBillingSources) {
+    assert.equal(adapter.status(entry).state, entry.id === 'godaddy-domain' ? 'ready' : 'unconfigured', entry.id)
+  }
+  const service = new OpsService({ dataDirectory, costEnv: {}, collectors: adapter.collectors, collectorStatus: adapter.status })
+  await service.list()
+  await service.refreshScheduled()
+  await service.refresh('railway')
+  await service.refreshAll()
+  assert.deepEqual(denied, [])
+  assert.ok(requests.length > 0)
+  for (const request of requests) assert.deepEqual(request, ['https://rdap.verisign.com/com/v1/domain/hoooho.com', 'error'])
+  const { sources } = await service.list()
+  for (const entry of sources) {
+    if (entry.id === 'godaddy-domain') assert.equal(entry.observation.facts.dueKind, 'domain-expiry')
+    else assert.notEqual(entry.status, 'success', entry.id)
+    assert.equal(entry.latestSnapshot ?? null, null)
+  }
+})
+
+test('legacy field validation keeps only normalized evidence and excludes private fields', () => {
+  const fields = parseBillingFields({ dueAt: '2026-12-10', balance: '42.50', private: 'SYNTHETIC PRIVATE FIELD' },
+    { currency: 'USD', dueKind: 'payment' })
+  assert.equal(fields.balance, 42.5)
+  assert.equal(fields.dueAt, '2026-12-10')
+  assert.doesNotMatch(JSON.stringify(fields), /SYNTHETIC PRIVATE FIELD/)
   assert.equal(parseBillingFields({ dueAt: 'next week', balance: '$42.50' }, { currency: 'USD' }).dueAt, null)
   assert.equal(parseBillingFields({ balance: '$42.50' }, { currency: 'USD' }).balance, 42.5)
   assert.equal(parseBillingFields({ dueAt: '11/15/2026' }, { dateFormat: 'MM/DD/YYYY', dueKind: 'renewal' }).dueAt, '2026-11-15')
   assert.equal(cleanBillingFacts({ dueAt: '2026-02-31' }).dueAt, null)
-  const unsafe = createBillingCollectors({ env: { ...env, OPS_CAPTURE_PROFILES: env.OPS_CAPTURE_PROFILES.replace('railway.com/synthetic-billing', 'internal.example.test/billing') }, connect: async () => { throw Error('must not connect') } })
-  assert.equal(unsafe.status({ id: 'railway' }).state, 'unconfigured')
-  await assert.rejects(unsafe.collectors['automatic-screenshot']({ id: 'railway' }), e => e.code === 'COLLECTOR_UNCONFIGURED')
-  let foreignHits = 0
-  await context.route('https://railway.com/redirect-test', route => route.fulfill({ status: 302, headers: { Location: 'https://foreign.example.test/private' } }))
-  await context.route('https://foreign.example.test/**', route => { foreignHits++; return route.abort() })
-  const redirectAdapter = createBillingCollectors({ env: { ...env, OPS_CAPTURE_PROFILES: env.OPS_CAPTURE_PROFILES.replace('synthetic-billing', 'redirect-test') }, connect: async () => browser, fetchNavigation })
-  await assert.rejects(redirectAdapter.collectors['automatic-screenshot']({ id: 'railway' }), e => e.code === 'AUTH_REQUIRED')
-  assert.equal(foreignHits, 0)
 })
 
-test('weekly capture uses seven Shanghai calendar days rather than drifting to eight days with queue jitter', async t => {
+test('weekly GitHub import uses seven Shanghai calendar days rather than drifting to eight days with queue jitter', async t => {
   const dataDirectory = await fixture(t); let calls = 0
-  const service = new OpsService({ dataDirectory, collectors: { github: async () => { calls++; return { origin: 'api', facts: { dueAt: '2026-12-01', dueKind: 'payment' } } } } })
+  const service = new OpsService({
+    dataDirectory, costEnv: {OPS_GITHUB_BILLING_TOKEN:'synthetic', OPS_GITHUB_BILLING_ORG:'example'},
+    importCost: async id => {
+      calls++
+      assert.equal(id, 'github')
+      return { origin:'api', facts:{metrics:{currentCost:{value:2, currency:'USD'}}} }
+    },
+  })
   const first = new Date('2026-11-01T08:00:30+08:00')
   await service.refreshScheduled(first)
   const source = (await service.list(first)).sources.find(s => s.id === 'github')

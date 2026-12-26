@@ -1,6 +1,7 @@
 // Read-only sources. The billing server must opt in explicitly for each account.
 // Never forward child-process errors, credentials or raw responses to the dashboard.
 import { execFile } from 'node:child_process'
+import { createHash, createHmac, randomUUID } from 'node:crypto'
 import { promisify } from 'node:util'
 import { constants, open, readdir } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
@@ -24,16 +25,110 @@ export function costImportConfigured(id, env = process.env) {
     case 'github': return Boolean(env.OPS_GITHUB_BILLING_TOKEN &&
       (!!env.OPS_GITHUB_BILLING_ORG !== !!env.OPS_GITHUB_BILLING_USER))
     case 'cloudflare': return Boolean(env.OPS_CLOUDFLARE_ACCOUNT_ID && env.OPS_CLOUDFLARE_BILLING_TOKEN)
-    case 'aliyun': return Boolean(env.OPS_ALIYUN_BILL_UID && env.OPS_ALIYUN_BILL_DIR)
+    case 'openai': return Boolean(env.OPS_OPENAI_ADMIN_KEY)
+    case 'aliyun': return Boolean((env.OPS_ALIYUN_BILL_ACCESS_KEY_ID && env.OPS_ALIYUN_BILL_ACCESS_KEY_SECRET) ||
+      (env.OPS_ALIYUN_BILL_UID && env.OPS_ALIYUN_BILL_DIR))
     default: return false
   }
 }
 
+async function requestJson({ fetchImpl, signal }, url, init) {
+  const response = await fetchImpl(url, { ...init, signal, redirect: 'error' })
+  if ([401, 403].includes(response.status)) throw fail('AUTH_REQUIRED')
+  if (!response.ok) throw fail('COST_IMPORT_FAILED')
+  return response.json()
+}
+
+// Only the organization costs endpoint. Amount is the net cost in USD, not the
+// list price, prepaid credit balance, a ChatGPT subscription or a card charge.
+async function openai(options) {
+  const { env, now } = options
+  const start = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) / 1000
+  const end = Math.floor(now.getTime() / 1000)
+  const query = new URLSearchParams({ start_time: start, end_time: end, bucket_width: '1d', limit: 31 })
+  const buckets = new Set()
+  let total = 0, count = 0
+  for (let page = 0; ; page++) {
+    check(page < 31 && end > start)
+    const data = await requestJson(options, 'https://api.openai.com/v1/organization/costs?' + query, {
+      headers: { Authorization: 'Bearer ' + env.OPS_OPENAI_ADMIN_KEY }
+    })
+    check(data.object === 'page' && Array.isArray(data.data) && typeof data.has_more === 'boolean')
+    for (const bucket of data.data) {
+      check(Number.isInteger(bucket.start_time) && bucket.start_time >= start && bucket.start_time < end &&
+        !buckets.has(bucket.start_time) && Array.isArray(bucket.results))
+      buckets.add(bucket.start_time)
+      for (const { amount } of bucket.results) {
+        check(amount?.currency?.toUpperCase() === 'USD' && Number.isFinite(amount.value))
+        total += amount.value
+        count++
+      }
+    }
+    if (!data.has_more) break
+    check(typeof data.next_page === 'string' && data.next_page.length > 0 && data.next_page !== query.get('page'))
+    query.set('page', data.next_page)
+  }
+  check(count > 0)
+  return { metrics: { currentCost: money(total), ...billingPeriod(new Date(start * 1000).toISOString(),
+    new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1) - 1).toISOString()) } }
+}
+
+// Public Railway GraphQL, using the same measurements and standard USD rates
+// as railwayapp/cli v5.90.6. These are usage estimates, not settled invoices.
+async function railwayApi(id, options) {
+  const { env, now } = options
+  const workspace = env.OPS_RAILWAY_WORKSPACE
+  const query = async (query, variables = {}) => {
+    const response = await requestJson(options, 'https://backboard.railway.com/graphql/v2', {
+      method: 'POST', body: JSON.stringify({ query, variables: { workspace, ...variables } }),
+      headers: { Authorization: 'Bearer ' + env.OPS_RAILWAY_API_TOKEN, 'Content-Type': 'application/json' }
+    })
+    if (response.errors?.length || !response.data) throw fail('COST_IMPORT_FAILED')
+    return response.data
+  }
+  const { workspace: entry } = await query(`query($workspace: String!) {
+    workspace(workspaceId:$workspace) { id customer { currentUsage billingPeriod { start end } } }
+  }`)
+  check(entry?.id === workspace && entry.customer?.billingPeriod)
+  const { currentUsage, billingPeriod: { start, end } } = entry.customer
+  check(Date.parse(start) <= now.getTime() && Date.parse(end) > now.getTime())
+  const metrics = billingPeriod(new Date(start).toISOString(), new Date(end).toISOString())
+  const rates = { MEMORY_USAGE_GB: 10/43200, CPU_USAGE: 20/43200, NETWORK_TX_GB: 0.05,
+    DISK_USAGE_GB: 0.15/43200, BACKUP_USAGE_GB: 0.15/43200 }
+  const volume = id === 'railway-volume'
+  const measurements = volume ? ['DISK_USAGE_GB'] : Object.keys(rates)
+  const sum = (rows, key) => {
+    check(Array.isArray(rows) && rows.length > 0)
+    return rows.reduce((total, row) => {
+      check(measurements.includes(row.measurement) && Number.isFinite(row[key]) && row[key] >= 0)
+      return total + rates[row.measurement] * row[key]
+    }, 0)
+  }
+  if (!volume && currentUsage != null) metrics.currentCost = money(currentUsage)
+  try {
+    const data = await query(`query($workspace: String!, $measurements: [MetricMeasurement!]!, $start: DateTime!, $end: DateTime!) {
+      usage(workspaceId:$workspace, measurements:$measurements, groupBy:[PROJECT_ID], startDate:$start,
+        endDate:$end, includeDeleted:true) { measurement value }
+      ${volume ? '' : 'estimatedUsage(workspaceId:$workspace, measurements:$measurements, includeDeleted:true) { measurement estimatedValue }'}
+    }`, { measurements, start, end })
+    const usage = sum(data.usage, 'value')
+    metrics.currentCost ??= money(usage)
+    if (!volume && data.estimatedUsage?.length)
+      metrics.estimatedCost = money(sum(data.estimatedUsage, 'estimatedValue') + Math.max(0, (currentUsage ?? usage) - usage))
+  } catch (error) {
+    // Projection may not yet exist. Never discard the separately verified current cost.
+    if (!metrics.currentCost) throw error
+  }
+  return { metrics }
+}
+
 // railwayapp/cli src/commands/usage.rs usage_summary_json, v5.90.6.
 // The workspace total already includes Volume. Period end is NOT a confirmed debit date.
-async function railway(id, { env, now, signal, runCli = run }) {
+async function railway(id, options) {
+  const { env, now, signal, runCli = run } = options
   const workspace = env.OPS_RAILWAY_WORKSPACE
   check(/^[A-Za-z0-9_-]{1,100}$/.test(workspace))
+  if (!options.runCli && env.OPS_RAILWAY_USAGE_MODE !== 'cli') return railwayApi(id, options)
   const { stdout } = await runCli('railway', ['usage', '--workspace', workspace, '--period', 'current', '--json'], {
     signal, timeout: 15000, maxBuffer: 1024 * 1024, windowsHide: true,
     env: { PATH: env.PATH, HOME: env.HOME, CI: 'true', RAILWAY_API_TOKEN: env.OPS_RAILWAY_API_TOKEN }
@@ -138,6 +233,54 @@ async function cloudflare({ env, now, fetchImpl, signal }) {
   } }
 }
 
+// BSS OpenAPI 2017-12-14. Both operations use RPC POST with query parameters.
+// ACS3 signature via node:crypto, per Alibaba Cloud's V3 signing specification.
+async function aliyunApi(options) {
+  const { env, now } = options
+  const sha = text => createHash('sha256').update(text).digest('hex')
+  const call = async (action, query = '') => {
+    const headers = { host: 'business.aliyuncs.com', 'x-acs-action': action, 'x-acs-version': '2017-12-14',
+      'x-acs-date': now.toISOString().slice(0, 19) + 'Z', 'x-acs-signature-nonce': randomUUID(),
+      'x-acs-content-sha256': sha('') }
+    if (env.OPS_ALIYUN_BILL_SECURITY_TOKEN) headers['x-acs-security-token'] = env.OPS_ALIYUN_BILL_SECURITY_TOKEN
+    const names = Object.keys(headers).sort()
+    const canonical = ['POST', '/', query, names.map(name => name + ':' + headers[name] + '\n').join(''),
+      names.join(';'), headers['x-acs-content-sha256']].join('\n')
+    const signature = createHmac('sha256', env.OPS_ALIYUN_BILL_ACCESS_KEY_SECRET)
+      .update('ACS3-HMAC-SHA256\n' + sha(canonical)).digest('hex')
+    headers.Authorization = 'ACS3-HMAC-SHA256 Credential=' + env.OPS_ALIYUN_BILL_ACCESS_KEY_ID +
+      ',SignedHeaders=' + names.join(';') + ',Signature=' + signature
+    const result = await requestJson(options, 'https://' + headers.host + '/' + (query ? '?' + query : ''),
+      { method: 'POST', headers })
+    check(result.Success === true && result.Data)
+    return result.Data
+  }
+  const local = new Date(now.getTime() + 28800000)
+  const month = local.toISOString().slice(0, 7)
+  const end = new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth() + 1, 0)).toISOString().slice(0, 10)
+  const funds = await call('QueryAccountBalance')
+  check(funds.Currency === 'CNY' && /^-?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(funds.AvailableAmount))
+  const balance = Number(String(funds.AvailableAmount).replaceAll(',', ''))
+  const metrics = { balance: money(balance, 'CNY'), ...billingPeriod(month + '-01', end) }
+  let total = 0, rows = 0, expected
+  for (let page = 1; ; page++) {
+    check(page <= 20)
+    const bill = await call('QueryAccountBill', 'BillingCycle=' + month + '&Granularity=MONTHLY&PageNum=' + page + '&PageSize=300')
+    expected ??= bill.TotalCount
+    check(bill.BillingCycle === month && bill.PageNum === page && Number.isInteger(expected) &&
+      expected === bill.TotalCount && Array.isArray(bill.Items?.Item))
+    for (const item of bill.Items.Item) {
+      check(item.Currency === 'CNY' && Number.isFinite(item.PretaxAmount))
+      total += item.PretaxAmount
+      rows++
+    }
+    if (rows === expected) break
+    check(rows < expected && bill.Items.Item.length)
+  }
+  if (rows) metrics.currentCost = money(total, 'CNY')
+  return { metrics, balance, currency: 'CNY' }
+}
+
 // Aliyun can split one monthly report into CSV parts in a single ZIP.
 // Decode in memory, never extract paths. Reject ZIP64, encryption and damaged archives.
 const maxSize = 16 * 1024 * 1024
@@ -215,7 +358,9 @@ function sumCSV(bytes, month, totals) {
 // Read a private OSS subscription via a dedicated read-only ossfs mount.
 // BillingItemDetailMonthly overwrites the month-to-date file daily (legacy), or
 // emits a new timestamp folder (new console). Never sum snapshots or daily deltas.
-async function aliyun({ env, now, signal }) {
+async function aliyun(options) {
+  const { env, now, signal } = options
+  if (env.OPS_ALIYUN_BILL_ACCESS_KEY_ID && env.OPS_ALIYUN_BILL_ACCESS_KEY_SECRET) return aliyunApi(options)
   const dir = env.OPS_ALIYUN_BILL_DIR, uid = env.OPS_ALIYUN_BILL_UID, site = env.OPS_ALIYUN_BILL_SITE
   check(isAbsolute(dir) && /^\d+$/.test(uid) && (!site || /^\d+$/.test(site)))
   const local = new Date(now.getTime() + 8 * 3600000)
@@ -260,7 +405,7 @@ export async function collectCostImport(id, { env = process.env, now = new Date(
   const options = { env, now, fetchImpl, signal: signal ? AbortSignal.any([signal, timeout]) : timeout, runCli }
   try {
     options.signal.throwIfAborted()
-    const importers = { aliyun, github, cloudflare }
+    const importers = { aliyun, github, cloudflare, openai }
     const result = await (importers[id] ? importers[id](options) : railway(id, options))
     options.signal.throwIfAborted()
     const { observedAt = now.toISOString(), ...facts } = result

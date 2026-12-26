@@ -1,6 +1,6 @@
 export type Money = { amount:number; currency:string }
 export type CostRule = Money & ({kind:'monthly'|'yearly'; anchor:string}|{kind:'recharge';threshold:number})
-export type CostEvent = Money & { id:string;date:string;dateBasis:'document'|'received';kind:'paid'|'invoice'|'refund'|'upcoming' }
+export type CostEvent = Money & { id:string;date:string;dateBasis:'document'|'received';kind:'review'|'paid'|'invoice'|'refund'|'upcoming' }
 export type Forecast = {
   today:string;detail:boolean;label:string;reason:string;balance?:Money|null;current?:Money|null;estimate?:Money|null
   events:CostEvent[];mailSync?:{at:string;ok:boolean}|null;settlement?:string|null;due?:string|null

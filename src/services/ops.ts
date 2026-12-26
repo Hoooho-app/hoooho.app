@@ -3,7 +3,7 @@ import type { BillingDefinition } from '../../shared/ops-billing-catalog.mjs'
 import { ApiRequestError } from './apiClient'
 import { clearOpsSessionForError, opsApiRequest } from './opsAuth'
 
-export type BillingMethod = 'api' | 'automatic-screenshot' | 'manual-screenshot'
+export type BillingMethod = 'mail' | 'api' | 'automatic-screenshot' | 'manual-screenshot'
 export type BillingFrequency = 'daily' | 'weekly' | 'manual'
 export type BillingStatus = 'success' | 'updating' | 'relogin' | 'manual' | 'failed' | 'unconfigured'
 

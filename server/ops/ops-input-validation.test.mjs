@@ -29,11 +29,11 @@ test('manual snapshot cannot bypass privacy by claiming api or automatic-screens
   assert.equal((await service.history('railway')).snapshots.length, 0)
   assert.equal((await service.addManualSnapshot('railway', { ...file, method: 'api', privacyConfirmed: true })).latestSnapshot.method, 'manual-screenshot')
 })
-test('trusted automatic collectors keep their method without a user privacy checkbox', async t => {
+test('an injected trusted API image retains its source method without a user privacy checkbox', async t => {
   const file = await image(), { service } = await fixture(t, { collectors: { openai: async () => file } })
   const result = await service.refresh('openai')
   assert.equal(result.status, 'success')
-  assert.equal(result.latestSnapshot.method, 'automatic-screenshot')
+  assert.equal(result.latestSnapshot.method, 'api')
 })
 test('corrupt PNG snapshot fails before storage and preserves last successful image', async t => {
   const { service, dataDirectory } = await fixture(t), file = await image(), before = await service.addManualSnapshot('railway', { ...file, privacyConfirmed: true })

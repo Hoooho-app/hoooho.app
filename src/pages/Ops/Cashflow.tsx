@@ -3,19 +3,19 @@ import type { CostRow, CostRule, Money } from './cashflow-types'
 import './cashflow.css'
 
 const access: Record<string, string> = {
-  'aliyun':'只读订阅阿里云月累计账单，或连接费用与成本页',
-  'apple-developer':'核对会员到期日和自动续订；普通 Apple 收据不归入年费',
-  'railway':'授权 Railway 工作区用量，或连接 Billing 页面',
-  'railway-volume':'读取同一工作区的 Volume 行，单独列出存储费',
-  'openai':'连接余额与用量页面。自动充值需核对阈值、金额和限额',
-  'resend':'连接 Billing，核实套餐、额度和下次续费日',
-  'cloudflare':'授权 Billing Read 或连接账单页。订阅基价不含用量与税费',
-  'godaddy-domain':'注册到期日从官方读取，实际扣款请核对续费通知',
-  'github':'授权个人或组织用量。月度净用量不包含所有套餐费用',
-  'figma':'连接计费管理员的 Billing 页面，核实席位与续费日',
-  'chatgpt-codex':'核对订阅渠道与扣款日，App Store 订阅以对应收据为准'
+  'aliyun':'官方可用额度可能含信用额度。本月账单有延迟。',
+  'apple-developer':'仅识别开发者年费，其他 Apple 收据不纳入。',
+  'railway':'按工作区读取。估算不含税，可能受套餐、赠额和折扣影响。',
+  'railway-volume':'共享 Railway 授权。存储用量按标准价估算，不单独汇总。',
+  'openai':'组织 API 实耗按 UTC 月统计。充值凭证不计入用量。',
+  'resend':'通过账单邮箱核对订阅、超额用量和续费预告。',
+  'cloudflare':'订阅基价不含额外用量和税费。',
+  'godaddy-domain':'官方登记到期日与续费日分别记录。',
+  'github':'月度净用量不包含所有套餐费用。',
+  'figma':'通过账单邮箱核对席位和订阅费用。',
+  'chatgpt-codex':'订阅与 API 充值分开，须有可明确归属的收据。'
 }
-const kind = {paid:'已付款',invoice:'已出账',refund:'退款',upcoming:'预告'}
+const kind = {review:'充值 · 币种待核验',paid:'已付款',invoice:'已出账',refund:'退款',upcoming:'预告'}
 const validMoney = (x:Partial<Money>|null|undefined):x is Money =>
   typeof x?.amount==='number' && Number.isFinite(x.amount) && !!x.currency
 const show = (x?:Partial<Money>|null) => validMoney(x)
@@ -85,7 +85,7 @@ export function Cashflow({rows,save,connect,locate}:{rows:CostRow[];save:Save;co
       <button type="button" key={key} aria-pressed={mode===key} onClick={()=>{setOpen('');setMode(key)}}>{title} · {count}</button>)}</nav>
     {mode==='history'?<div className="cf-ledger">
       {!history.length && <p>尚未识别到可归属的账单邮件。可从来源总表查看各平台连接状态。</p>}
-      {history.map(e=><div key={e.id}><span>{e.date} {e.dateBasis==='received'?'收信':''}</span><b>{e.source.name}</b><span>{kind[e.kind]}</span><b>{show(e)}</b></div>)}
+      {history.map(e=><div key={e.id}><span>{e.date} {e.dateBasis==='received'?'收信':''}</span><b>{e.source.name}</b><span>{kind[e.kind]}</span><b>{e.kind==='review'?'$'+e.amount.toFixed(2):show(e)}</b></div>)}
     </div>:<>
       <div className="cf-grid cf-head"><span>费用来源</span><span>本期费用 / 余额</span><span>预计扣款日</span><span>预计下一笔</span><span>依据与状态</span></div>
       {!visible.length&&<p className="cf-note">此范围暂无符合条件的记录。</p>}
@@ -93,17 +93,18 @@ export function Cashflow({rows,save,connect,locate}:{rows:CostRow[];save:Save;co
         const f=s.forecast
         return <div key={s.id}>
           <button type="button" className="cf-grid cf-line" aria-expanded={open===s.id} onClick={()=>setOpen(open===s.id?'':s.id)}>
-            <b>{s.name}</b><span>{show(f?.current)}{f?.balance&&<small>余额 {show(f.balance)}</small>}</span>
+            <b>{s.name}<small>{!s.enabled?'已停用':s.status==='failed'?'同步失败':s.directImport?'官方接口':s.connection?.label??'待核实'}</small></b><span>{show(f?.current)}{f?.balance&&<small>余额 {show(f.balance)}</small>}</span>
             <span>{day(f?.date)}{f?.days!=null && <small>{f.days===0?'今天':f.days+' 天后'}</small>}</span>
             <b>{show(f)}</b><span className="cf-kind" data-missing={!!s.enabled&&!f?.detail&&(!f?.date||!validMoney(f))}>{f?.label||'等待同步'} {open===s.id?'−':'+'}</span>
           </button>
           {selected===s && <div className="cf-detail">
             <b>{f?.reason||'请更新费用来源'}</b>
+            {f?.events?.some(e=>e.kind==='review')&&<p>收到 API 充值凭证，币种待核验，未计入合计。请查看凭证记录。</p>}
             <p>{s.directImport?'官方数据 · ':''}{access[s.id] || s.connection?.detail} {s.lastFailureReason}</p>
             {(f?.due||f?.settlement||f?.estimate)&&<p>{f.due&&'到期或应付日 '+f.due+'　'}{f.settlement&&'结算日 '+f.settlement+'　'}{f.estimate&&'预计本期费用 '+show(f.estimate)}</p>}
             <div className="cf-actions">
               <button type="button" onClick={()=>locate(s.id)}>查看来源及更新</button>
-              {s.enabled && s.billing?.connectable && <button type="button" onClick={()=>connect(s.id)}>{s.directImport?'核对网页连接':s.connection?.state==='ready'?'重新核对授权':'连接采集'}</button>}
+              {s.enabled && s.billing?.connectable && <button type="button" onClick={()=>connect(s.id)}>连接设置</button>}
             </div>
             {s.enabled && !f?.detail && <EditRule key={s.id+JSON.stringify(s.costRule)} row={s} save={save}/>}
           </div>}
