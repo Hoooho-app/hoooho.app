@@ -1,8 +1,8 @@
 import { BILLING_FIELDS } from '../../shared/ops-billing-catalog.mjs'
 import { createHash } from 'node:crypto'
 export const FIELD_LABELS = Object.freeze({
-  balance: ['available balance', 'prepaid balance', 'credit balance', 'remaining credits', 'account balance', '可用余额', '账户余额', '余额'],
-  currentCost: ['current usage', 'current spend', 'month to date', 'total usage', 'current bill', 'current charges', '本期费用', '本月费用', '本月消费', '当前费用', '累计消费'],
+  balance: ['available balance', 'prepaid balance', 'credit balance', 'remaining credits', 'account balance', '账户可用额度', '可用余额', '账户余额', '余额'],
+  currentCost: ['current usage', 'current spend', 'month to date', 'total usage', 'current bill', 'current charges', '本月支出金额', '本期费用', '本月费用', '本月消费', '当前费用', '累计消费'],
   estimatedCost: ['estimated total', 'estimated cost', 'estimated bill', 'projected usage', '预计费用', '预估费用', '预计本期费用'],
   subscriptionAmount: ['subscription price', 'subscription amount', 'plan price', 'monthly price', 'monthly fee', '订阅金额', '套餐费用', '订阅费用', '月费'],
   overdueAmount: ['past due', 'overdue amount', '欠费金额', '已欠金额'],
@@ -67,11 +67,15 @@ export async function inspectBillingPage(page, { currency = 'USD', selector = nu
   const found = await page.evaluate(({ labels, chosen }) => {
     const visible = el => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.display !== 'none' && s.visibility !== 'hidden' }
     const path = (el, stop) => { const pieces=[]; for(let node=el;node && node!==stop && node!==document.documentElement;node=node.parentElement) { const tag=node.tagName.toLowerCase(); const siblings=node.parentElement ? [...node.parentElement.children].filter(n=>n.tagName===node.tagName):[node]; pieces.unshift(`${tag}:nth-of-type(${siblings.indexOf(node)+1})`) } return (stop ? ':scope > ' : '') + pieces.join(' > ') }
+    const aliyunHome = location.hostname === 'billing-cost.console.aliyun.com' && /^\/home\/?$/.test(location.pathname)
+    const homePanel = '.windcc-page__content-main'
     let root
-    if (chosen) { const matches=document.querySelectorAll(chosen); if(matches.length===1)root=matches[0] }
+    if (!chosen && aliyunHome && document.querySelectorAll(homePanel).length===1) root=document.querySelector(homePanel)
+    else if (chosen) { const matches=document.querySelectorAll(chosen); if(matches.length===1)root=matches[0] }
     else root=[...document.querySelectorAll('main,[role=main],article')].filter(visible).sort((a,b)=>b.getBoundingClientRect().width*b.getBoundingClientRect().height-a.getBoundingClientRect().width*a.getBoundingClientRect().height)[0]
     if (!root || /^(BODY|HTML)$/.test(root.tagName)) return null
-    const regionSelector=path(root,null), rows=[], masks=['input','textarea','[autocomplete="cc-number"]']
+    const isHomePanel = aliyunHome && root.matches(homePanel)
+    const regionSelector=isHomePanel ? homePanel : path(root,null), rows=[], masks=['input','textarea','[autocomplete="cc-number"]']
     const nodes=[...root.querySelectorAll('*')].slice(0,6000).filter(el=>!['INPUT','TEXTAREA','SCRIPT','STYLE','SVG','PATH'].includes(el.tagName)&&visible(el))
     for(const el of nodes) {
       const text=(el.textContent||'').replace(/\s+/g,' ').trim()
@@ -80,9 +84,13 @@ export async function inspectBillingPage(page, { currency = 'USD', selector = nu
       for(const [key,pattern] of Object.entries(labels)) {
         const match=new RegExp(pattern,'i').exec(text)
         if(!match)continue
+        // This account page also shows invoiceable amounts, repayments and historical cash balances.
+        const exact = match[0].trim()
+        if (!aliyunHome && ['账户可用额度','本月支出金额'].includes(exact)) continue
+        if (isHomePanel && !['账户可用额度','本月支出金额'].includes(exact)) continue
         const values=[{el,depth:0}]
         let parent=el.parentElement
-        for(let depth=0;parent && parent!==root && depth<2;depth++,parent=parent.parentElement) for(const sibling of parent.children) if(sibling!==el && !sibling.contains(el) && visible(sibling) && (sibling.textContent||'').trim().length<160)values.push({el:sibling,depth:depth+1})
+        for(let depth=0;parent && parent!==root && depth<(isHomePanel ? 1 : 2);depth++,parent=parent.parentElement) for(const sibling of parent.children) if(sibling!==el && !sibling.contains(el) && visible(sibling) && (sibling.textContent||'').trim().length<160)values.push({el:sibling,depth:depth+1})
         for(const item of values) rows.push({key,depth:item.depth,raw:(item.el.textContent||'').trim(),selector:path(item.el,root),labelSelector:path(el,root),labelText:match[0].trim()})
       }
     }
@@ -104,6 +112,20 @@ export async function inspectBillingPage(page, { currency = 'USD', selector = nu
 }
 export async function readBoundBillingFields(page, profile) {
   const region=page.locator(profile.selector), metrics={}
+  if (profile.sourceId==='aliyun' && profile.selector==='.windcc-page__content-main') {
+    // Panels render asynchronously. Bind the same labels again instead of trusting the old DOM order.
+    const selected = Object.entries(profile.fields||{})
+    for (let attempt=0;attempt<12;attempt++) {
+      const inspected = await inspectBillingPage(page,{currency:profile.currency,selector:profile.selector})
+      for (const [key,binding] of selected) {
+        const found = inspected.candidates.find(c=>c.key===key && c.labelText===binding.labelText)
+        if (found && found.parsed.currency==='CNY') metrics[key]=found.parsed
+      }
+      if (Object.keys(metrics).length===selected.length) return metrics
+      if (attempt<11) await new Promise(resolve=>setTimeout(resolve,500))
+    }
+    return metrics
+  }
   if(await region.count()!==1)throw Object.assign(new Error('Billing region unavailable'),{code:'AUTH_REQUIRED'})
   for(const [key,binding] of Object.entries(profile.fields||{})) {
     if(!BILLING_FIELDS[key] || typeof binding!=='object')continue
