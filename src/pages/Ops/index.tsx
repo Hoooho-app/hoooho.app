@@ -1,3 +1,4 @@
+import { Cashflow } from './Cashflow'
 import { CaptureDialog } from './CaptureDialog'
 import { BILLING_CATEGORIES, BILLING_MODES, billingDefinition } from '../../../shared/ops-billing-catalog.mjs'
 import { CompleteImage } from '../../components/common/CompleteImage'
@@ -115,6 +116,20 @@ export function OpsPage() {
     <div className="ops-security-note"><ShieldCheck size={18} /><span><strong>仅管理员可见</strong> 快照通过已授权接口读取，不生成公开图片链接；自动任务不会绕过验证码、MFA 或 CAPTCHA。</span></div>
     {error && <div className="ops-error" role="alert"><AlertTriangle size={18} /><span>{error}</span><button onClick={() => setError('')} aria-label="关闭错误"><X size={16} /></button></div>}
 
+    {!loading && !error && visibleSources.length > 0 && <Cashflow key={project} rows={visibleSources}
+      save={async(id,costRule)=>{
+        const updated=await updateBillingSource(token,id,{costRule})
+        if (costRule ? (!updated.costRule || Object.entries(costRule).some(([key,v])=>Reflect.get(updated.costRule!,key)!==v)) : updated.costRule!==null) throw new Error('规则尚未保存')
+        replace(updated)
+      }}
+      connect={id=>setParams(previous=>{const next=new URLSearchParams(previous);next.set('connect',id);return next})}
+      locate={id=>{
+        setHealthFilter('all')
+        requestAnimationFrame(()=>{
+          const card = document.getElementById('billing-source-'+id)
+          card?.scrollIntoView({block:'center'});card?.focus({preventScroll:true})
+        })
+      }}/>}
     <section className="ops-summary" aria-label="更新概览">
       <Summary label="费用来源总数" value={loading || !scopedOverview ? '—' : String(scopedOverview.total)} detail="已启用的采集来源" />
       <Summary label="今日已更新" value={loading || !scopedOverview ? '—' : String(scopedOverview.updatedToday)} detail="已启用来源 · 今天有成功采集（北京时间）" tone="success" />
@@ -156,10 +171,10 @@ function SourceCard({ source, token, targetEvent, targeted, refreshing, onRefres
   const state = statusMap[source.status]
   return <article className="ops-source-card" id={`billing-source-${source.id}`} tabIndex={-1} data-target={targeted}>
     <header>
-      <div className="ops-source-identity"><span className="ops-source-icon" aria-hidden="true">{source.icon}</span><div><h3>{source.name}</h3><p>{methodMap[source.method]} · {frequencyMap[source.frequency]}</p></div></div>
+      <div className="ops-source-identity"><span className="ops-source-icon" aria-hidden="true">{source.icon}</span><div><h3>{source.name}</h3><p>{source.directImport?'官方费用读取':methodMap[source.method]} · {frequencyMap[source.frequency]}</p></div></div>
       <span className="ops-status" data-tone={state.tone}>{source.status === 'updating' ? <RefreshCw className="ops-spin" /> : source.status === 'success' ? <Check /> : source.status === 'relogin' ? <LogIn /> : <Clock3 />}{state.label}</span>
     </header>
-    <p className="ops-billing-mode-tags">{source.billing?.modeNames.join(' · ') || '计费结构待核实'}</p><BillingFacts source={source}/><div className="ops-source-meta"><span>最近成功更新</span><strong>{formatTime(source.latestSnapshot?.capturedAt ?? source.lastSuccessAt)}</strong></div>
+    <p className="ops-billing-mode-tags">{source.billing?.modeNames.join(' · ') || '计费结构待核实'}</p><BillingFacts source={source}/><div className="ops-source-meta"><span>最近成功更新</span><strong>{formatTime(source.lastVerifiedAt ?? source.lastSuccessAt)}</strong></div>
     {stale(source) && <div className="ops-stale"><AlertTriangle size={15} />最新更新失败，当前显示的是 {formatTime(source.lastSuccessAt)} 快照</div>}
     <button className="ops-snapshot" onClick={source.latestSnapshot ? onLarge : source.billing?.connectable ? onConnect : onManage} aria-label={source.latestSnapshot ? `查看 ${source.name} 快照大图` : `连接 ${source.name} 费用采集`}>
       {snapshot.loading ? <div className="ops-snapshot-state"><RefreshCw className="ops-spin" /><span>正在安全读取快照</span></div> : snapshot.url ? <CompleteImage loading="lazy" src={snapshot.url} data-snapshot-id={source.latestSnapshot?.id} onLoad={async event => { const image = event.currentTarget; const id = image.dataset.snapshotId; try { await image.decode() } catch { return }; if (id === snapshotId.current && image.isConnected) setImageReady(true) }} alt={`${source.name} 最新费用页面快照`} /> : <div className="ops-snapshot-state"><ImageOff /><strong>{source.id === 'godaddy-domain' && source.health?.observedAt ? '官方到期数据已读取' : '尚无页面快照'}</strong><span>{source.connection?.detail ?? '等待自动采集授权，旧快照会继续保留。'}</span></div>}
